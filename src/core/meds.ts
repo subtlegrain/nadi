@@ -98,3 +98,14 @@ export function stockDays(med: Med, ticks: Ticks): number | null {
   if (left == null || perDay === 0) return null;
   return Math.floor(left / perDay);
 }
+
+/**
+ * Which slot the home screen opens on: now, if anything is due now; otherwise the
+ * next slot with medicines today; otherwise the current one.
+ */
+export function defaultSlot(meds: Med[], now: Date): Slot {
+  const day = pillDay(now), cur = currentSlot(now);
+  if (medsFor(meds, day, cur).length) return cur;
+  const after = SLOTS.slice(SLOTS.indexOf(cur) + 1).find((s) => medsFor(meds, day, s).length);
+  return after ?? cur;
+}

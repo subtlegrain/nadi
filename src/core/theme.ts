@@ -33,7 +33,7 @@ export function contrast(a: string, b: string): number {
 /** Pairs used for main text. Each must reach 7:1 (WCAG AAA). */
 export const TEXT_PAIRS: [keyof typeof PALETTE, keyof typeof PALETTE][] = [
   ['ink', 'paper'], ['ink', 'card'], ['inkSoft', 'paper'], ['inkSoft', 'card'],
-  ['onMaroon', 'maroon'], ['onLeaf', 'leaf'], ['maroon', 'paper'], ['maroon', 'card'],
+  ['onMaroon', 'maroon'], ['onLeaf', 'leaf'], ['paper', 'ink'], ['maroon', 'paper'], ['maroon', 'card'],
 ];
 
 export function cssVars(): string {

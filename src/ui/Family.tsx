@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp } from './ctx';
 import { MedForm } from './MedForm';
+import { Targets } from './Targets';
 import { PillFace } from './PillFace';
 import { stockDays, stockLeft } from '../core/meds';
 import type { Med } from '../core/types';
@@ -41,6 +42,7 @@ export function Family() {
           </details>
         )}
       </section>
+      <Targets />
       {editing && <MedForm med={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
     </>
   );
