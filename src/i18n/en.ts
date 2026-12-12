@@ -26,6 +26,7 @@ export const en: Record<Key, string> = {
   allTaken: 'All medicines for now are taken 🙏',
   undoTick: 'Tapped by mistake, remove',
   keepTick: 'Keep it',
+  removeTick: 'Remove',
   stockSoon: '{name} runs out in {days} days',
   stockOut: '{name} has run out',
   stockLeft: '{n} tablets left · lasts {days} days',

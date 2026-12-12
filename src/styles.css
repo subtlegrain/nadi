@@ -234,3 +234,5 @@ main:focus { outline: none; }
 .slot { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 4px; }
 .slot .ic { font-size: 1.15rem; }
 .slot small { grid-column: 1 / -1; text-align: center; }
+.late-done { background: var(--leaf); color: var(--onLeaf); border-radius: 12px; padding: 8px; }
+.late-done .grow span { color: var(--onLeaf); }

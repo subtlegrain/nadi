@@ -25,6 +25,7 @@ export const ne = {
   allTaken: 'यो बेलाको सबै औषधि खाइसक्नुभयो 🙏',
   undoTick: 'गल्तीले थिचेँ, हटाउनुहोस्',
   keepTick: 'ठीक छ',
+  removeTick: 'हटाउनुहोस्',
   stockSoon: '{name} {days} दिनमा सकिन्छ',
   stockOut: '{name} सकियो',
   stockLeft: '{n} चक्की बाँकी · {days} दिन पुग्छ',
