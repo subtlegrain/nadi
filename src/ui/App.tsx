@@ -5,6 +5,9 @@ import { emptyData, type AppData } from '../core/types';
 import { translate } from '../i18n';
 import { fmtNum } from '../core/format';
 import { Home } from './Home';
+import { Family } from './Family';
+import { dayLabel } from './util';
+import { pillDay } from '../core/meds';
 
 export function App() {
   const [data, setData] = useState<AppData | null>(null);
@@ -39,6 +42,7 @@ export function App() {
 
   if (!ctx) return <div class="loading" aria-busy="true" />;
   const { t } = ctx;
+  const scrollTop = () => { try { window.scrollTo(0, 0); } catch { /* ignore */ } };
   const tabs: [Tab, string, string][] = [
     ['today', t('navToday'), '☀'],
     ['vitals', t('navVitals'), '♥'],
@@ -50,15 +54,17 @@ export function App() {
       <div class="shell">
         <header class="top">
           <div class="brand"><span class="brand-mark" aria-hidden="true" />{t('appName')}</div>
+          <p class="date">{dayLabel(pillDay(now), ctx.lang, t)}</p>
         </header>
         {!persistent && <p class="note" role="status">{t('memoryOnly')}</p>}
         <main id="main">
           {tab === 'today' && <Home />}
+          {tab === 'family' && <Family />}
         </main>
         <p class="disclaimer">{t('disclaimer')}</p>
         <nav class="tabs" aria-label={t('appName')}>
           {tabs.map(([id, label, icon]) => (
-            <button class={'tab' + (tab === id ? ' on' : '')} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+            <button class={'tab' + (tab === id ? ' on' : '')} aria-current={tab === id ? 'page' : undefined} onClick={() => { setTab(id); scrollTop(); }}>
               <span class="ic" aria-hidden="true">{icon}</span>{label}
             </button>
           ))}
