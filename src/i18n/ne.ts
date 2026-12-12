@@ -95,6 +95,20 @@ export const ne = {
   targetBad: 'कम्तीमा भन्दा बढीमा ठूलो हुनुपर्छ।',
   targetsSaved: 'दायरा सेभ भयो',
   todayReadings: 'आजको नाप',
+  settingsTitle: 'सेटिङ',
+  language: 'भाषा',
+  langNe: 'नेपाली',
+  langEn: 'English',
+  switchLang: 'English',
+  largeText: 'ठूला अक्षर',
+  largeIcon: 'अ+',
+  largeOn: 'ठूला अक्षर: खुला',
+  largeOff: 'ठूला अक्षर: बन्द',
+  elderName: 'डायरी कसको हो?',
+  elderNameHint: 'जस्तै: लक्ष्मी देवी अधिकारी',
+  childName: 'हप्ताको खबर कसलाई पठाउने?',
+  childNameHint: 'जस्तै: छोरी अन्जु',
+  namesSaved: 'नाम सेभ भयो',
 } as const;
 
 export type Key = keyof typeof ne;
