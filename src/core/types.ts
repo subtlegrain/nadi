@@ -74,3 +74,18 @@ export function emptyData(): AppData {
 export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
+
+/** Fill in anything missing from older or hand-edited data. */
+export function normalize(raw: unknown): AppData {
+  const base = emptyData();
+  if (!raw || typeof raw !== 'object') return base;
+  const r = raw as Partial<AppData>;
+  return {
+    v: 1,
+    meds: Array.isArray(r.meds) ? r.meds : [],
+    ticks: r.ticks && typeof r.ticks === 'object' ? r.ticks : {},
+    readings: Array.isArray(r.readings) ? r.readings : [],
+    targets: r.targets && typeof r.targets === 'object' ? r.targets : {},
+    settings: { ...base.settings, ...(r.settings || {}) },
+  };
+}
