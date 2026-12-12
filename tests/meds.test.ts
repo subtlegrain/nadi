@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { adherence, currentSlot, missedDoses, pillDay, stockDays, stockLeft, tickKey, weekDays, dueDoses } from '../src/core/meds';
+import { adherence, currentSlot, defaultSlot, missedDoses, pillDay, stockDays, stockLeft, tickKey, weekDays, dueDoses } from '../src/core/meds';
 import type { Med, Ticks } from '../src/core/types';
 
 const at = (s: string) => new Date(s); // local time
@@ -82,5 +82,13 @@ describe('first day', () => {
     expect(adherence([m], {}, ['2026-12-14'], night)).toEqual({ taken: 0, due: 1 });
     const t: Ticks = { [tickKey('2026-12-14', 'm', 'morning')]: added + 1 };
     expect(adherence([m], t, ['2026-12-14'], night)).toEqual({ taken: 1, due: 2 });
+  });
+});
+
+describe('home opens on the right time of day', () => {
+  it('now if something is due now, else the next slot with medicine', () => {
+    expect(defaultSlot([metf], at('2026-12-14T08:00'))).toBe('morning');
+    expect(defaultSlot([metf], at('2026-12-14T13:00'))).toBe('evening');
+    expect(defaultSlot([amlo], at('2026-12-14T13:00'))).toBe('day');
   });
 });
