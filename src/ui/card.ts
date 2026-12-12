@@ -5,13 +5,14 @@ import { fmtNum, type Lang } from '../core/format';
 import { outOfRange, readingDay } from '../core/vitals';
 import { printRows, rangeLabel, slotOfTime, type Week } from '../core/summary';
 import { SLOTS, type AppData, type Reading } from '../core/types';
+import { cardLayout, CARD_MAX_H, CARD_W, MAX_BP, MAX_LOW, MAX_MISSED, MAX_SUGAR } from '../core/cardlayout';
 
 type T = (k: string, v?: Record<string, string | number>) => string;
 const FONT = "'Noto Sans Devanagari', system-ui, sans-serif";
 
 export async function drawCard(data: AppData, w: Week, now: Date, lang: Lang, t: T): Promise<HTMLCanvasElement> {
   try { await document.fonts.load(`700 40px ${FONT}`, 'अ१'); await document.fonts.load(`400 40px ${FONT}`, 'अ१'); } catch { /* system font */ }
-  const W = 1080, H = 1350;
+  const W = CARD_W, H = CARD_MAX_H;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d')!;
@@ -29,54 +30,54 @@ export async function drawCard(data: AppData, w: Week, now: Date, lang: Lang, t:
   text(who ? t('shareHeadNamed', { name: who }) : t('shareHead'), 60, 95, 52, P.onMaroon, true);
   text(rangeLabel(w.days, lang), 60, 160, 38, P.onMaroon);
 
-  // Medicines block
-  let y = 270;
-  text(t('printMedsTaken'), 60, y, 40, P.inkSoft, true);
-  text(`${n(w.taken)}/${n(w.due)}`, W - 60, y + 20, 110, w.due && w.taken === w.due ? P.leaf : P.ink, true, 'right');
-  y += 70;
+  // Medicines block: one labelled row of dots per time of day that has medicine this week.
   const rows = printRows(data, now, 7);
-  const colW = (W - 120) / 7;
+  const used = SLOTS.filter((s) => rows.some((r) => r.slots[s].due) || data.meds.some((m) => m.active && m.slots.includes(s)));
+  const L = cardLayout({ slots: used.length, low: w.low.length, missed: w.missed.length, bp: w.bp.length, sugar: w.sugar.length, anyOff: w.anyOff });
+  text(t('printMedsTaken'), 60, 270, 40, P.inkSoft, true);
+  text(`${n(w.taken)}/${n(w.due)}`, W - 60, 290, 110, w.due && w.taken === w.due ? P.leaf : P.ink, true, 'right');
+  const x0 = 200, colW = (W - 60 - x0) / 7;
+  used.forEach((s, j) => text(t('slot_' + s), 60, L.slotRowY(j) + 12, 30, P.inkSoft, true));
   rows.forEach((r, i) => {
-    const cx = 60 + colW * i + colW / 2;
-    text(fmtBs(r.day, lang).split(' ')[0], cx, y + 50, 34, P.ink, true, 'center');
-    SLOTS.forEach((s, j) => {
+    const cx = x0 + colW * i + colW / 2;
+    text(fmtBs(r.day, lang).split(' ')[0], cx, L.dotsTop + 50, 34, P.ink, true, 'center');
+    used.forEach((s, j) => {
       const { taken, due } = r.slots[s];
       if (!due) return;
-      const cy = y + 95 + j * 52;
+      const cy = L.slotRowY(j);
       g.beginPath(); g.arc(cx, cy, 20, 0, Math.PI * 2);
-      if (taken === due) { g.fillStyle = P.leaf; g.fill(); }
-      else { g.lineWidth = 5; g.strokeStyle = P.ink; g.stroke(); if (taken) { g.fillStyle = P.leaf; g.beginPath(); g.arc(cx, cy, 10, 0, Math.PI * 2); g.fill(); } }
+      if (taken === due) { g.fillStyle = P.leaf; g.fill(); return; }
+      g.lineWidth = 5; g.strokeStyle = P.maroon; g.stroke();
+      if (taken) { g.fillStyle = P.leaf; g.beginPath(); g.arc(cx, cy, 10, 0, Math.PI * 2); g.fill(); }
     });
   });
-  y += 95 + 3 * 52 + 10;
-  text(`● ${t('taken')}   ○ ${t('shareMissed')}`, 60, y, 30, P.inkSoft);
+  text(`● ${t('cardTaken')}   ◉ ${t('cardPartly')}   ○ ${t('shareMissed')}`, 60, L.legendY, 30, P.inkSoft);
+  w.low.slice(0, MAX_LOW).forEach((s, i) => {
+    text(`⚠ ${s.name} — ${s.days === 0 ? t('stockOutShort') : t('stockDays', { days: n(s.days) })}`, 60, L.lowY[i], 34, P.ink, true);
+  });
+  w.missed.slice(0, MAX_MISSED).forEach((d, i) => {
+    text(`○ ${t('shareMissed')}: ${fmtBs(d.day, lang)} ${t('slot_' + d.slot)} — ${d.med.name}`, 60, L.missedY[i], 32, P.ink);
+  });
 
   // Readings
-  const line = (r: Reading, label: string, value: string) => {
+  const line = (r: Reading, y: number, label: string, value: string) => {
     const off = outOfRange(r, data.targets);
     text(label, 60, y, 36, P.ink);
-    text(value + (off ? ' ◆' : ''), W - 60, y, 44, P.ink, true, 'right');
+    text(value + (off ? ' ◆' : ''), W - 60, y, 44, off ? P.maroon : P.ink, true, 'right');
     g.fillStyle = P.line; g.fillRect(60, y + 18, W - 120, 2);
-    y += 66;
   };
-  y += 90;
-  text(`${t('bp')} (${t('unitMmHg')})`, 60, y, 40, P.maroon, true); y += 62;
-  if (!w.bp.length) { text(t('shareNone'), 60, y, 34, P.inkSoft); y += 60; }
-  for (const r of w.bp.slice(-5)) {
-    line(r, `${fmtBs(readingDay(r), lang)} ${t('slot_' + slotOfTime(r.at))}`, `${n(r.sys)}/${n(r.dia)}` + (r.pulse != null ? ` · ${n(r.pulse)}` : ''));
-  }
-  y += 14;
-  text(`${t('sugar')} (${t('unitMgdl')})`, 60, y, 40, P.maroon, true); y += 62;
-  if (!w.sugar.length) { text(t('shareNone'), 60, y, 34, P.inkSoft); y += 60; }
-  for (const r of w.sugar.slice(-3)) line(r, `${fmtBs(readingDay(r), lang)} ${t('f_' + r.when)}`, n(r.value));
+  text(`${t('bp')} (${t('unitMmHg')})`, 60, L.bpHeadY, 40, P.maroon, true);
+  if (!w.bp.length) text(t('shareNone'), 60, L.bpHeadY + 62, 34, P.inkSoft);
+  w.bp.slice(-MAX_BP).forEach((r, i) => line(r, L.bpY[i], `${fmtBs(readingDay(r), lang)} ${t('slot_' + slotOfTime(r.at))}`, `${n(r.sys)}/${n(r.dia)}` + (r.pulse != null ? ` · ${n(r.pulse)}` : '')));
+  text(`${t('sugar')} (${t('unitMgdl')})`, 60, L.sugarHeadY, 40, P.maroon, true);
+  if (!w.sugar.length) text(t('shareNone'), 60, L.sugarHeadY + 62, 34, P.inkSoft);
+  w.sugar.slice(-MAX_SUGAR).forEach((r, i) => line(r, L.sugarY[i], `${fmtBs(readingDay(r), lang)} ${t('f_' + r.when)}`, n(r.value)));
 
-  // Footer, then crop the unused paper so the card is no taller than it needs to be.
-  let fy = Math.max(y + (w.anyOff ? 110 : 50), 1020);
-  if (w.anyOff) { text(`◆ ${t('outOfRange')} — ${t('showDoctor')}`, W / 2, fy - 50, 32, P.ink, true, 'center'); }
-  text(t('disclaimer'), W / 2, fy, 30, P.inkSoft, false, 'center');
-  const h = Math.min(H, fy + 60);
+  // Footer, then crop the unused paper.
+  if (L.warnY != null) text(`◆ ${t('outOfRange')} — ${t('showDoctor')}`, W / 2, L.warnY, 30, P.maroon, true, 'center');
+  text(t('disclaimer'), W / 2, L.footerY, 30, P.inkSoft, false, 'center');
   const out = document.createElement('canvas');
-  out.width = W; out.height = h;
+  out.width = W; out.height = L.height;
   out.getContext('2d')!.drawImage(c, 0, 0);
   return out;
 }
