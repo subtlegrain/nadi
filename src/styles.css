@@ -177,3 +177,13 @@ body.sheet-open { overflow: hidden; }
 .confirm { align-items: center; margin: 0 10px 10px; font-weight: 700; }
 .confirm span { flex-basis: 100%; }
 .kp-label small { display: block; font-weight: 400; font-size: 0.72rem; color: var(--inkSoft); }
+.top .date { margin-left: auto; }
+.lang-btn {
+  min-height: 56px; min-width: 56px; border-radius: 12px; border: 2px solid var(--onMaroon); background: transparent; color: var(--onMaroon);
+  font-weight: 700; cursor: pointer; padding: 0 10px; font-size: 0.85rem;
+}
+.lang-btn:focus-visible { outline-color: var(--onMaroon); }
+.top { align-items: center; flex-wrap: nowrap; }
+.top .date { font-weight: 700; text-align: right; line-height: 1.25; }
+main:focus { outline: none; }
+.big-a { font-size: 1.3em; }
