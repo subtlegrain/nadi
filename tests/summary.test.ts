@@ -79,3 +79,22 @@ describe('30-day doctor table', () => {
     expect(rows[13].pulse).toEqual(['72']);
   });
 });
+
+describe('daily "took my medicines" note', () => {
+  it('is done only when every dose of today is ticked, and lists tick times', async () => {
+    const { dayReport, dayText } = await import('../src/core/summary');
+    const d = diary();
+    const now = at('2026-12-14T21:00');
+    expect(dayReport(d, now).done).toBe(true);
+    const half = { ...d, ticks: { ...d.ticks } };
+    delete half.ticks[tickKey('2026-12-14', 'm', 'evening')];
+    expect(dayReport(half, now).done).toBe(false);
+    const d2 = { ...d, ticks: { ...d.ticks, [tickKey('2026-12-14', 'm', 'morning')]: at('2026-12-14T07:05').getTime(), [tickKey('2026-12-14', 'm', 'evening')]: at('2026-12-14T20:30').getTime() } };
+    const s = dayText(d2, now, 'ne', t('ne'), 'सोमबार');
+    expect(s).toContain('आज औषधि खाएँ ✓');
+    expect(s).toContain('बिहान ७:०५ — Metformin 500');
+    expect(s).toContain('बेलुका ८:३० — Metformin 500');
+    expect(s).toContain('यो डायरी मात्र हो, डाक्टरको सल्लाह होइन');
+    expect(dayText(d2, now, 'en', t('en'), 'Monday')).toContain('Evening 8:30');
+  });
+});

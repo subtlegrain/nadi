@@ -3,7 +3,7 @@ import { PALETTE as P } from '../core/theme';
 import { fmtBs } from '../core/bsdate';
 import { fmtNum, type Lang } from '../core/format';
 import { outOfRange, readingDay } from '../core/vitals';
-import { printRows, rangeLabel, slotOfTime, type Week } from '../core/summary';
+import { dayReport, printRows, rangeLabel, slotOfTime, type Week } from '../core/summary';
 import { SLOTS, type AppData, type Reading } from '../core/types';
 import { cardLayout, CARD_MAX_H, CARD_W, MAX_BP, MAX_LOW, MAX_MISSED, MAX_SUGAR } from '../core/cardlayout';
 
@@ -84,4 +84,35 @@ export async function drawCard(data: AppData, w: Week, now: Date, lang: Lang, t:
 
 export function canvasBlob(c: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((res) => { try { c.toBlob((b) => res(b), 'image/png'); } catch { res(null); } });
+}
+
+/** Small daily card: "आज औषधि खाएँ ✓" with each tick time. */
+export async function drawDayCard(data: AppData, now: Date, lang: Lang, t: T, dayName: string): Promise<HTMLCanvasElement> {
+  try { await document.fonts.load(`700 40px ${FONT}`, 'अ१'); } catch { /* system font */ }
+  const r = dayReport(data, now);
+  const W = 1080, H = 330 + r.items.length * 76 + 150;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const text = (s: string, x: number, y: number, px: number, color: string, bold = false, align: CanvasTextAlign = 'left') => {
+    g.font = `${bold ? 700 : 400} ${px}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.fillText(s, x, y);
+  };
+  g.fillStyle = P.paper; g.fillRect(0, 0, W, H);
+  g.fillStyle = P.leaf; g.fillRect(0, 0, W, 210);
+  for (let x = 0, i = 0; x < W; x += 24, i++) { g.fillStyle = [P.marigold, P.maroon, P.paper][i % 3]; g.fillRect(x, 210, 24, 12); }
+  text(`✓ ${t('dailyHead')}`, 60, 110, 64, P.onLeaf, true);
+  text(dayName, 60, 175, 38, P.onLeaf);
+  let y = 310;
+  for (const it of r.items) {
+    const d = new Date(it.at);
+    const clock = fmtNum(d.getHours() % 12 || 12, lang) + ':' + (lang === 'ne' ? fmtNum(d.getMinutes(), 'ne').padStart(2, '०') : String(d.getMinutes()).padStart(2, '0'));
+    text(`${t('slot_' + it.slot)} ${clock}`, 60, y, 38, P.inkSoft, true);
+    text(it.name, W - 60, y, 42, P.ink, true, 'right');
+    g.fillStyle = P.line; g.fillRect(60, y + 22, W - 120, 2);
+    y += 76;
+  }
+  const who = data.settings.elderName.trim();
+  if (who) text(`— ${who}`, W - 60, y + 20, 34, P.inkSoft, false, 'right');
+  text(t('disclaimer'), W / 2, H - 40, 28, P.inkSoft, false, 'center');
+  return c;
 }

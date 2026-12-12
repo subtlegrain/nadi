@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from './ctx';
 import { Sheet } from './Sheet';
 import { PrintPage } from './PrintPage';
-import { canvasBlob, drawCard } from './card';
+import { canvasBlob, drawCard, drawDayCard } from './card';
+import { dayLabel } from './util';
+import { pillDay } from '../core/meds';
 import { copyText, shareWeek, type ShareResult } from './share';
-import { weekSummary, weekText } from '../core/summary';
+import { dayReport, dayText, weekSummary, weekText } from '../core/summary';
 import type { Key } from '../i18n';
 
 export function useSendLabel(): string {
@@ -13,35 +15,39 @@ export function useSendLabel(): string {
   return who ? t('sendTo', { name: who }) : t('sendFamily');
 }
 
+interface ShareBodyProps {
+  text: string;
+  draw: () => Promise<HTMLCanvasElement>;
+  label: string;
+  alt: string;
+  help?: string;
+  textTitle: string;
+  autoSend?: boolean;
+  deps: unknown[];
+  rows?: number;
+}
+
 /** Card preview, send button, and the text with a Copy button that always works as a last resort. */
-export function SendPanel({ autoSend }: { autoSend?: boolean }) {
-  const { data, t, lang, now } = useApp();
-  const tt = (k: string, v?: Record<string, string | number>) => t(k as Key, v);
-  const w = weekSummary(data, now);
-  const text = weekText(data, w, lang, tt);
+function ShareBody(p: ShareBodyProps) {
+  const { t } = useApp();
   const [img, setImg] = useState<string | null>(null);
   const blob = useRef<Blob | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState<ShareResult | 'copyok' | 'copyfail' | null>(null);
-  const label = useSendLabel();
 
   const render = async () => {
     try {
-      const c = await drawCard(data, w, now, lang, tt);
+      const c = await p.draw();
       blob.current = await canvasBlob(c);
       setImg(c.toDataURL('image/png'));
     } catch { blob.current = null; }
   };
-
   const send = async () => {
     if (!blob.current) await render();
-    const r = await shareWeek(blob.current, text, t('appName'));
-    setStatus(r);
+    setStatus(await shareWeek(blob.current, p.text, t('appName')));
   };
-
-  useEffect(() => { render().then(() => { if (autoSend) send(); }); }, [data, lang]);
-
-  const copy = async () => setStatus((await copyText(text, area.current)) ? 'copyok' : 'copyfail');
+  useEffect(() => { render().then(() => { if (p.autoSend) send(); }); }, p.deps);
+  const copy = async () => setStatus((await copyText(p.text, area.current)) ? 'copyok' : 'copyfail');
 
   const msg = status === 'shared' || status === 'text' ? t('shareDone')
     : status === 'copied' || status === 'copyok' ? t('copied')
@@ -50,16 +56,47 @@ export function SendPanel({ autoSend }: { autoSend?: boolean }) {
 
   return (
     <div class="send">
-      <p class="soft">{t('sendHelp')}</p>
-      {img ? <img class="card-img" src={img} alt={t('cardAlt', { taken: w.taken, due: w.due })} /> : <div class="card-img placeholder" aria-hidden="true" />}
-      <button class="btn primary big block" onClick={send}><span aria-hidden="true">➤</span>{status ? t('sendAgain') : label}</button>
+      {p.help && <p class="soft">{p.help}</p>}
+      {img ? <img class="card-img" src={img} alt={p.alt} /> : <div class="card-img placeholder" aria-hidden="true" />}
+      <button class="btn primary big block" onClick={send}><span aria-hidden="true">➤</span>{status ? t('sendAgain') : p.label}</button>
       {msg && <p class="status" role="status">{msg}</p>}
       <label class="field">
-        <span>{t('weekCardTitle')}</span>
-        <textarea ref={area} class="share-text" readOnly rows={12} value={text} />
+        <span>{p.textTitle}</span>
+        <textarea ref={area} class="share-text" readOnly rows={p.rows ?? 12} value={p.text} />
       </label>
       <button class="btn block" onClick={copy}><span aria-hidden="true">⧉</span>{t('copyText')}</button>
     </div>
+  );
+}
+
+export function SendPanel({ autoSend }: { autoSend?: boolean }) {
+  const { data, t, lang, now } = useApp();
+  const tt = (k: string, v?: Record<string, string | number>) => t(k as Key, v);
+  const w = weekSummary(data, now);
+  return (
+    <ShareBody text={weekText(data, w, lang, tt)} draw={() => drawCard(data, w, now, lang, tt)} label={useSendLabel()}
+      alt={t('cardAlt', { taken: w.taken, due: w.due })} help={t('sendHelp')} textTitle={t('weekCardTitle')} autoSend={autoSend} deps={[data, lang]} />
+  );
+}
+
+export function useDailyLabel(): string {
+  const { data, t } = useApp();
+  const who = data.settings.childName.trim();
+  return who ? t('dailySendTo', { name: who }) : t('dailySendFamily');
+}
+
+/** One-tap "आज औषधि खाएँ" note with tick times, shown once the day's last pill is ticked. */
+export function DailySheet({ onClose }: { onClose: () => void }) {
+  const { data, t, lang, now } = useApp();
+  const tt = (k: string, v?: Record<string, string | number>) => t(k as Key, v);
+  const label = useDailyLabel();
+  const day = pillDay(now);
+  const name = dayLabel(day, lang, t);
+  return (
+    <Sheet title={label} onClose={onClose}>
+      <ShareBody text={dayText(data, now, lang, tt, name)} draw={() => drawDayCard(data, now, lang, tt, name)} label={label}
+        alt={t('dailyAlt', { n: dayReport(data, now).items.length })} textTitle={t('dailyHead')} autoSend deps={[day, lang]} rows={6} />
+    </Sheet>
   );
 }
 

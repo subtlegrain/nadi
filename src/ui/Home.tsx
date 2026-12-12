@@ -3,7 +3,8 @@ import { useApp } from './ctx';
 import { PillFace } from './PillFace';
 import { SLOT_ICON } from './MedForm';
 import { Missed } from './Missed';
-import { SendSheet, useSendLabel } from './Send';
+import { DailySheet, SendSheet, useDailyLabel, useSendLabel } from './Send';
+import { dayReport } from '../core/summary';
 import { Keypad, type Kind } from './Keypad';
 import { VitalButtons, ReadingRow } from './Vitals';
 import { readingsOn } from '../core/vitals';
@@ -22,6 +23,8 @@ export function Home() {
   const [kind, setKind] = useState<Kind | null>(null);
   const [sending, setSending] = useState(false);
   const sendLabel = useSendLabel();
+  const dailyLabel = useDailyLabel();
+  const [daily, setDaily] = useState(false);
   // Re-pick only when the time of day changes, never because a pill was just ticked.
   useEffect(() => setSlot(opening), [nowSlot]);
   useEffect(() => {
@@ -54,6 +57,7 @@ export function Home() {
     setUndo(null);
   };
 
+  const dayDone = dayReport(data, now).done;
   const todays = readingsOn(data.readings, [day]);
   const missed = missedDoses(data.meds, data.ticks, weekDays(now), now);
   const low = data.meds
@@ -105,6 +109,9 @@ export function Home() {
           );
         })}
         {meds.length > 0 && done === meds.length && <p class="all-done" role="status">✓ {t('allTaken')}</p>}
+        {dayDone && (
+          <button class="btn leaf big block daily-btn" onClick={() => setDaily(true)}><span aria-hidden="true">✓</span>{dailyLabel}</button>
+        )}
       </section>
 
       <section class="today-vitals" aria-labelledby="tv-h">
@@ -122,6 +129,7 @@ export function Home() {
         </button>
       </section>
       <button class="btn primary big block send-btn" onClick={() => setSending(true)}><span aria-hidden="true">➤</span>{sendLabel}</button>
+      {daily && <DailySheet onClose={() => setDaily(false)} />}
       {sending && <SendSheet onClose={() => setSending(false)} />}
       {kind && <Keypad kind={kind} onClose={() => setKind(null)} />}
       {showMissed && <Missed onClose={() => setShowMissed(false)} />}

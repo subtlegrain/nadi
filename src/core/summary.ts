@@ -1,7 +1,7 @@
 // Weekly summary and the 30-day doctor table, as plain data plus plain text.
 // DOM-free: strings come in through a translate function.
 import { addDays, fmtBs, lastDays } from './bsdate';
-import { adherence, dueDoses, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
+import { adherence, dueDoses, medsFor, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
 import { outOfRange, readingDay, readingsOn } from './vitals';
 import { SLOTS, type AppData, type Reading, type Slot } from './types';
 import { fmtNum, type Lang } from './format';
@@ -121,4 +121,35 @@ export function printRows(data: AppData, now: Date, count: number, opts: { t?: T
     }
     return row;
   });
+}
+
+export interface DayItem { name: string; slot: Slot; at: number }
+
+/** Today's doses in order, and whether every one of them is ticked. */
+export function dayReport(data: AppData, now: Date): { day: string; items: DayItem[]; total: number; done: boolean } {
+  const day = pillDay(now);
+  const items: DayItem[] = [];
+  let total = 0;
+  for (const s of SLOTS) for (const m of medsFor(data.meds, day, s)) {
+    total++;
+    const at = data.ticks[tickKey(day, m.id, s)];
+    if (at != null) items.push({ name: m.name, slot: s, at });
+  }
+  return { day, items, total, done: total > 0 && items.length === total };
+}
+
+function clockText(ms: number, lang: Lang): string {
+  const d = new Date(ms);
+  return fmtNum(d.getHours() % 12 || 12, lang) + ':' + (lang === 'ne' ? fmtNum(d.getMinutes(), 'ne').padStart(2, '०') : String(d.getMinutes()).padStart(2, '0'));
+}
+
+/** "आज औषधि खाएँ ✓" message with each tick time, for a one-tap Viber note. */
+export function dayText(data: AppData, now: Date, lang: Lang, t: T, dayName: string): string {
+  const r = dayReport(data, now);
+  const L = [`${t('dailyHead')} ✓`, dayName];
+  for (const it of r.items) L.push(`${t('slot_' + it.slot)} ${clockText(it.at, lang)} — ${it.name}`);
+  const who = data.settings.elderName.trim();
+  if (who) L.push(`— ${who}`);
+  L.push(t('disclaimer'));
+  return L.join('\n');
 }
