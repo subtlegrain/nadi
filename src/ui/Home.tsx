@@ -7,18 +7,19 @@ import { Keypad, type Kind } from './Keypad';
 import { VitalButtons, ReadingRow } from './Vitals';
 import { readingsOn } from '../core/vitals';
 import { clock } from './util';
-import { currentSlot, medsFor, missedDoses, pillDay, stockDays, tickKey, weekDays } from '../core/meds';
+import { currentSlot, defaultSlot, medsFor, missedDoses, pillDay, stockDays, tickKey, weekDays } from '../core/meds';
 import { SLOTS, type Med, type Slot } from '../core/types';
 import type { Key } from '../i18n';
 
 export function Home() {
   const { data, t, n, go, now, update, lang } = useApp();
   const nowSlot = currentSlot(now);
-  const [slot, setSlot] = useState<Slot>(nowSlot);
+  const opening = defaultSlot(data.meds, now);
+  const [slot, setSlot] = useState<Slot>(opening);
   const [undo, setUndo] = useState<string | null>(null);
   const [showMissed, setShowMissed] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
-  useEffect(() => setSlot(nowSlot), [nowSlot]);
+  useEffect(() => setSlot(opening), [opening]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
     return (
