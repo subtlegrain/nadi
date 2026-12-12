@@ -7,6 +7,7 @@ import { fmtNum } from '../core/format';
 import { Home } from './Home';
 import { Family } from './Family';
 import { Vitals } from './Vitals';
+import { Send } from './Send';
 import { dayLabel } from './util';
 import { pillDay } from '../core/meds';
 
@@ -64,6 +65,7 @@ export function App() {
         <main id="main" tabIndex={-1}>
           {tab === 'today' && <Home />}
           {tab === 'vitals' && <Vitals />}
+          {tab === 'send' && <Send />}
           {tab === 'family' && <Family />}
         </main>
         <p class="disclaimer">{t('disclaimer')}</p>
