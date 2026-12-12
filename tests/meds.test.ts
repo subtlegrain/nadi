@@ -73,3 +73,14 @@ describe('stock days', () => {
     expect(stockDays(amlo, {})).toBeNull();
   });
 });
+
+describe('first day', () => {
+  it('slots already over when the medicine was added are not due, unless she ticked them', () => {
+    const added = at('2026-12-14T13:00').getTime();
+    const m: Med = { ...metf, since: '2026-12-14', sinceAt: added };
+    const night = at('2026-12-14T21:00');
+    expect(adherence([m], {}, ['2026-12-14'], night)).toEqual({ taken: 0, due: 1 });
+    const t: Ticks = { [tickKey('2026-12-14', 'm', 'morning')]: added + 1 };
+    expect(adherence([m], t, ['2026-12-14'], night)).toEqual({ taken: 1, due: 2 });
+  });
+});

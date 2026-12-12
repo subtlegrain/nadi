@@ -41,18 +41,29 @@ export function medsFor(meds: Med[], day: string, slot: Slot): Med[] {
   return meds.filter((m) => m.active && m.since <= day && m.slots.includes(slot));
 }
 
+/** On the day a medicine is added, slots already over are not held against her (unless ticked). */
+function beforeAdded(med: Med, day: string, slot: Slot): boolean {
+  if (med.sinceAt == null || day !== med.since) return false;
+  const added = new Date(med.sinceAt);
+  if (pillDay(added) !== day) return false;
+  return SLOTS.indexOf(slot) < SLOTS.indexOf(currentSlot(added));
+}
+
 /** Doses that were due on `days` up to `now` (future slots of today excluded). */
-export function dueDoses(meds: Med[], days: string[], now: Date): Dose[] {
+export function dueDoses(meds: Med[], days: string[], now: Date, ticks: Ticks = {}): Dose[] {
   const out: Dose[] = [];
   for (const day of days) for (const slot of SLOTS) {
     if (!slotStarted(day, slot, now)) continue;
-    for (const med of medsFor(meds, day, slot)) out.push({ day, med, slot });
+    for (const med of medsFor(meds, day, slot)) {
+      if (beforeAdded(med, day, slot) && ticks[tickKey(day, med.id, slot)] == null) continue;
+      out.push({ day, med, slot });
+    }
   }
   return out;
 }
 
 export function adherence(meds: Med[], ticks: Ticks, days: string[], now: Date): { taken: number; due: number } {
-  const due = dueDoses(meds, days, now);
+  const due = dueDoses(meds, days, now, ticks);
   const taken = due.filter((d) => ticks[tickKey(d.day, d.med.id, d.slot)] != null).length;
   return { taken, due: due.length };
 }
@@ -60,7 +71,7 @@ export function adherence(meds: Med[], ticks: Ticks, days: string[], now: Date):
 /** Untaken doses whose time has passed. The slot happening now is "due", not "missed". */
 export function missedDoses(meds: Med[], ticks: Ticks, days: string[], now: Date): Dose[] {
   const today = pillDay(now), cur = currentSlot(now);
-  return dueDoses(meds, days, now).filter(
+  return dueDoses(meds, days, now, ticks).filter(
     (d) => ticks[tickKey(d.day, d.med.id, d.slot)] == null && !(d.day === today && d.slot === cur),
   );
 }

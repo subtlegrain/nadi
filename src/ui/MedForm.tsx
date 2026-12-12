@@ -43,6 +43,7 @@ export function MedForm({ med, onClose }: { med?: Med; onClose: () => void }) {
       slots,
       perDose: Math.max(1, perDose),
       since: med?.since ?? pillDay(now),
+      sinceAt: med ? med.sinceAt : Date.now(),
       active: med?.active ?? true,
       stock: s == null ? undefined : changedStock ? Math.round(s) : med?.stock,
       stockAt: s == null ? undefined : changedStock ? Date.now() : med?.stockAt,
@@ -53,7 +54,7 @@ export function MedForm({ med, onClose }: { med?: Med; onClose: () => void }) {
 
   const setActive = (active: boolean) => {
     if (!med) return;
-    update((d) => ({ ...d, meds: d.meds.map((m) => (m.id === med.id ? { ...m, active, since: active ? pillDay(now) : m.since } : m)) }));
+    update((d) => ({ ...d, meds: d.meds.map((m) => (m.id === med.id ? { ...m, active, since: active ? pillDay(now) : m.since, sinceAt: active ? Date.now() : m.sinceAt } : m)) }));
     onClose();
   };
 

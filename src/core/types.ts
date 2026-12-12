@@ -16,6 +16,8 @@ export interface Med {
   stockAt?: number;
   /** AD key from which this medicine is expected. */
   since: string;
+  /** When it was added (ms). Slots already over on the first day are not counted as due. */
+  sinceAt?: number;
   active: boolean;
 }
 
