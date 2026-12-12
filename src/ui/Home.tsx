@@ -15,14 +15,15 @@ import type { Key } from '../i18n';
 export function Home() {
   const { data, t, n, go, now, update, lang } = useApp();
   const nowSlot = currentSlot(now);
-  const opening = defaultSlot(data.meds, now);
+  const opening = defaultSlot(data.meds, now, data.ticks);
   const [slot, setSlot] = useState<Slot>(opening);
   const [undo, setUndo] = useState<string | null>(null);
   const [showMissed, setShowMissed] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
   const [sending, setSending] = useState(false);
   const sendLabel = useSendLabel();
-  useEffect(() => setSlot(opening), [opening]);
+  // Re-pick only when the time of day changes, never because a pill was just ticked.
+  useEffect(() => setSlot(opening), [nowSlot]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
     return (
