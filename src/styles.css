@@ -236,3 +236,9 @@ main:focus { outline: none; }
 .slot small { grid-column: 1 / -1; text-align: center; }
 .late-done { background: var(--leaf); color: var(--onLeaf); border-radius: 12px; padding: 8px; }
 .late-done .grow span { color: var(--onLeaf); }
+.daily-btn { line-height: 1.3; }
+@media (max-width: 380px) {
+  .pill { gap: 10px; }
+  .face.big { width: 84px; height: 84px; }
+  .check { width: 46px; height: 46px; font-size: 1.5rem; }
+}
