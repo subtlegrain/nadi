@@ -57,9 +57,6 @@ export function App() {
         <header class="top">
           <div class="brand"><span class="brand-mark" aria-hidden="true" />{t('appName')}</div>
           <p class="date">{dayLabel(pillDay(now), ctx.lang, t)}</p>
-          <button class="lang-btn" lang={ctx.lang === 'ne' ? 'en' : 'ne'} onClick={() => ctx.update((d) => ({ ...d, settings: { ...d.settings, lang: d.settings.lang === 'ne' ? 'en' : 'ne' } }))}>
-            {t('switchLang')}
-          </button>
         </header>
         {!persistent && <p class="note" role="status">{t('memoryOnly')}</p>}
         <main id="main" tabIndex={-1}>

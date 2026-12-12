@@ -11,6 +11,8 @@ export const PALETTE = {
   onLeaf: '#FFFFFF',
   marigold: '#E8A33D',
   line: '#D9CBB4',
+  /** Warm brown for control edges (non-text, needs 3:1). */
+  edge: '#8A6A4A',
   focus: '#0B4F8A',
 } as const;
 
@@ -35,6 +37,9 @@ export const TEXT_PAIRS: [keyof typeof PALETTE, keyof typeof PALETTE][] = [
   ['ink', 'paper'], ['ink', 'card'], ['inkSoft', 'paper'], ['inkSoft', 'card'],
   ['onMaroon', 'maroon'], ['onLeaf', 'leaf'], ['paper', 'ink'], ['maroon', 'paper'], ['maroon', 'card'],
 ];
+
+/** Control boundaries must stay visible (WCAG 1.4.11, 3:1). */
+export const EDGE_PAIRS: [keyof typeof PALETTE, keyof typeof PALETTE][] = [['edge', 'paper'], ['edge', 'card'], ['maroon', 'card']];
 
 export function cssVars(): string {
   return Object.entries(PALETTE).map(([k, v]) => `--${k}:${v};`).join('');

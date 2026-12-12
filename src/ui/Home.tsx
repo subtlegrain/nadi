@@ -24,6 +24,10 @@ export function Home() {
   const sendLabel = useSendLabel();
   // Re-pick only when the time of day changes, never because a pill was just ticked.
   useEffect(() => setSlot(opening), [nowSlot]);
+  useEffect(() => {
+    if (!undo) return;
+    try { document.querySelector('.undo')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* old browser */ }
+  }, [undo]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
     return (
@@ -75,7 +79,7 @@ export function Home() {
       </div>
 
       <section class="pills" aria-labelledby="slot-h">
-        <h2 id="slot-h">{t(('slotHeading_' + slot) as Key)}</h2>
+        <h2 id="slot-h">{t(('slotHeading_' + slot) as Key)}{meds.length > 0 && <span class="h-hint"> — {t('tapWhenTaken')}</span>}</h2>
         {meds.length === 0 && <p class="soft">{t('noMedsThisSlot')}</p>}
         {meds.map((m) => {
           const k = tickKey(day, m.id, slot);
@@ -87,7 +91,7 @@ export function Home() {
                 <span class="pill-text">
                   <strong>{m.name}</strong>
                   {m.dose && <span>{m.dose}</span>}
-                  <em>{at != null ? t('takenAt', { time: clock(at, lang) }) : t('tapWhenTaken')}</em>
+                  {at != null && <em>{t('takenAt', { time: clock(at, lang) })}</em>}
                 </span>
                 <span class="check" aria-hidden="true">{at != null ? '✓' : ''}</span>
               </button>
