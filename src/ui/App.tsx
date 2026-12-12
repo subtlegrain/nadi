@@ -6,6 +6,7 @@ import { translate } from '../i18n';
 import { fmtNum } from '../core/format';
 import { Home } from './Home';
 import { Family } from './Family';
+import { Vitals } from './Vitals';
 import { dayLabel } from './util';
 import { pillDay } from '../core/meds';
 
@@ -59,6 +60,7 @@ export function App() {
         {!persistent && <p class="note" role="status">{t('memoryOnly')}</p>}
         <main id="main">
           {tab === 'today' && <Home />}
+          {tab === 'vitals' && <Vitals />}
           {tab === 'family' && <Family />}
         </main>
         <p class="disclaimer">{t('disclaimer')}</p>

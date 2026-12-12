@@ -3,6 +3,9 @@ import { useApp } from './ctx';
 import { PillFace } from './PillFace';
 import { SLOT_ICON } from './MedForm';
 import { Missed } from './Missed';
+import { Keypad, type Kind } from './Keypad';
+import { VitalButtons, ReadingRow } from './Vitals';
+import { readingsOn } from '../core/vitals';
 import { clock } from './util';
 import { currentSlot, medsFor, missedDoses, pillDay, stockDays, tickKey, weekDays } from '../core/meds';
 import { SLOTS, type Med, type Slot } from '../core/types';
@@ -14,6 +17,7 @@ export function Home() {
   const [slot, setSlot] = useState<Slot>(nowSlot);
   const [undo, setUndo] = useState<string | null>(null);
   const [showMissed, setShowMissed] = useState(false);
+  const [kind, setKind] = useState<Kind | null>(null);
   useEffect(() => setSlot(nowSlot), [nowSlot]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
@@ -41,6 +45,7 @@ export function Home() {
     setUndo(null);
   };
 
+  const todays = readingsOn(data.readings, [day]);
   const missed = missedDoses(data.meds, data.ticks, weekDays(now), now);
   const low = data.meds
     .filter((m) => m.active)
@@ -93,6 +98,12 @@ export function Home() {
         {meds.length > 0 && done === meds.length && <p class="all-done" role="status">✓ {t('allTaken')}</p>}
       </section>
 
+      <section class="today-vitals" aria-labelledby="tv-h">
+        <h2 id="tv-h" class="sr">{t('todayReadings')}</h2>
+        <VitalButtons onPick={setKind} />
+        {todays.length > 0 && <ul class="readings">{todays.map((r) => <ReadingRow r={r} />)}</ul>}
+      </section>
+
       <section class="alerts">
         {low.map(({ m, days }) => (
           <p class="alert">⚠ {days === 0 ? t('stockOut', { name: m.name }) : t('stockSoon', { name: m.name, days: n(days) })}</p>
@@ -101,6 +112,7 @@ export function Home() {
           {missed.length ? '◆ ' + t('missedCount', { n: n(missed.length) }) : '✓ ' + t('missedNone')}
         </button>
       </section>
+      {kind && <Keypad kind={kind} onClose={() => setKind(null)} />}
       {showMissed && <Missed onClose={() => setShowMissed(false)} />}
     </>
   );
