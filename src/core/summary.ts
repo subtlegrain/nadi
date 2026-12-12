@@ -1,7 +1,7 @@
 // Weekly summary and the 30-day doctor table, as plain data plus plain text.
 // DOM-free: strings come in through a translate function.
 import { addDays, fmtBs, lastDays } from './bsdate';
-import { adherence, medsFor, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
+import { adherence, dueDoses, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
 import { outOfRange, readingDay, readingsOn } from './vitals';
 import { SLOTS, type AppData, type Reading, type Slot } from './types';
 import { fmtNum, type Lang } from './format';
@@ -96,9 +96,10 @@ export function printRows(data: AppData, now: Date, count: number, lang: Lang): 
   const start = addDays(end, -(count - 1));
   return lastDays(end, count).filter((d) => d >= start).map((day) => {
     const slots = {} as PrintRow['slots'];
+    const due = dueDoses(data.meds, [day], now, data.ticks);
     for (const s of SLOTS) {
-      const ms = medsFor(data.meds, day, s);
-      slots[s] = { due: ms.length, taken: ms.filter((m) => data.ticks[tickKey(day, m.id, s)] != null).length };
+      const ds = due.filter((d) => d.slot === s);
+      slots[s] = { due: ds.length, taken: ds.filter((d) => data.ticks[tickKey(day, d.med.id, s)] != null).length };
     }
     const rs = readingsOn(data.readings, [day]);
     const m = (r: Reading) => (outOfRange(r, data.targets) ? '◆' : '');
