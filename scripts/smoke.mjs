@@ -60,12 +60,12 @@ try {
   await click('बिहान', '.form button');
   await page.type('.form input[inputmode=numeric]', '३०');
   await check('medicine form');
-  await click('सेभ गर्नुहोस्', '.form button[type=submit]');
+  await click('राख्नुहोस्', '.form button[type=submit]');
   await page.type('[aria-label="तल्लो बढीमा"]', '८०');
-  await click('सेभ गर्नुहोस्', 'form.panel button[type=submit]');
+  await click('राख्नुहोस्', 'form.panel button[type=submit]');
   await page.type('input[placeholder*="लक्ष्मी"]', 'लक्ष्मी देवी');
   await page.type('input[placeholder*="अन्जु"]', 'अन्जु');
-  await click('सेभ गर्नुहोस्', 'form.form button[type=submit]');
+  await click('राख्नुहोस्', 'form.form button[type=submit]');
   ok('family set up a medicine, a range and names');
 
   // Daily loop: tick the morning pill.
@@ -83,12 +83,12 @@ try {
   await check('keypad');
   for (const k of ['८', '५']) await click(k, '.key');
   await page.screenshot({ path: 'docs/keypad.png' });
-  await click('सेभ गर्नुहोस्', '.sheet .btn.primary');
+  await click('राख्नुहोस्', '.sheet .btn.primary');
   const saved = await textOf('.saved-big');
-  if (!saved.includes('१३०/८५')) fail('saved reading shows: ' + saved);
+  if (!saved.includes('130/85')) fail('saved reading shows: ' + saved);
   if (!(await page.$('.offnote'))) fail('out-of-range note missing for 85 > 80');
   const note = await textOf('.offnote');
-  if (!note.includes('डाक्टरलाई देखाउनुहोस्')) fail('note must say show the doctor');
+  if (!note.includes('डाक्टरलाई देखाउनुहोला')) fail('note must say show the doctor');
   await check('saved reading');
   await page.click('.sheet .btn.primary');
   await sleep(200);
@@ -103,7 +103,7 @@ try {
   const week = await textOf('.sheet .share-text');
   if (!week.includes('१ मध्ये १ पटक')) fail('weekly summary missing the morning tick:\n' + week);
   if (!week.includes('१३०/८५')) fail('weekly summary missing BP:\n' + week);
-  if (!week.includes('यो अभिलेख मात्र हो, उपचार सल्लाह होइन')) fail('disclaimer missing');
+  if (!week.includes('यो डायरी मात्र हो, डाक्टरको सल्लाह होइन')) fail('disclaimer missing');
   await check('send sheet');
   await page.screenshot({ path: 'docs/send.png' });
   await page.click('.sheet-head button');

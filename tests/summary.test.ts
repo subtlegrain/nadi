@@ -38,8 +38,8 @@ describe('weekly card', () => {
     expect(s).toContain('१४ मध्ये १३ पटक');
     expect(s).toContain('१३०/८५');
     expect(s).toContain('१४० ◆');
-    expect(s).toContain('डाक्टरलाई देखाउनुहोस्');
-    expect(s).toContain('यो अभिलेख मात्र हो, उपचार सल्लाह होइन');
+    expect(s).toContain('यो नम्बर डाक्टरलाई देखाउनुहोला');
+    expect(s).toContain('यो डायरी मात्र हो, डाक्टरको सल्लाह होइन');
     expect(s).toContain('Metformin 500 सकियो'); // 9 tablets, 13 ticks since the count
   });
   it('English text', () => {

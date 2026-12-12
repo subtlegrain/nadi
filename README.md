@@ -18,7 +18,7 @@ Family sets it up once under **परिवार**: medicines (photo, dose, tim
 
 Not included, on purpose: alarms and push reminders. They are unreliable for web apps on cheap Android phones, so nadi does not promise them. The home screen shows what is due now, and the family's daily Viber call is the reminder.
 
-The app gives no medical advice and ships no thresholds. A reading outside the doctor's range, as the family entered it, gets a plain ◆ mark and "डाक्टरलाई देखाउनुहोस्". Every screen and message says: *यो अभिलेख मात्र हो, उपचार सल्लाह होइन.*
+The app gives no medical advice and ships no thresholds. A reading outside the doctor's range, as the family entered it, gets a plain ◆ mark and "डाक्टरलाई देखाउनुहोस्". Every screen and message says: *यो डायरी मात्र हो, डाक्टरको सल्लाह होइन.*
 
 ## Install it on the phone
 
