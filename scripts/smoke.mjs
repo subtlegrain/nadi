@@ -127,7 +127,13 @@ try {
   await page.setOfflineMode(true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.slot', { timeout: 8000 });
-  await click('बिहान', '.slot');
+  await sleep(800); // let the service worker settle (autoUpdate may reload once)
+  for (let i = 0; i < 3 && !(await page.$('.pill')); i++) {
+    await page.waitForSelector('.slot', { timeout: 8000 });
+    await click('बिहान', '.slot');
+    await sleep(300);
+  }
+  await page.waitForSelector('.pill', { timeout: 5000 });
   const pressed = await page.$eval('.pill', (e) => e.getAttribute('aria-pressed'));
   const home = await page.$eval('main', (e) => e.textContent);
   if (pressed !== 'true') fail('tick lost after offline reload');
