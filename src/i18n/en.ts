@@ -126,6 +126,7 @@ export const en: Record<Key, string> = {
   shareBlocked: 'This phone would not share directly. Copy the text below and send it.',
   cardAlt: 'Weekly card: medicines {taken}/{due}',
   weekCardTitle: "This week's card",
+  printHead: '{name} — BP, sugar and medicines (30 days)',
   printTitle: "Page for the doctor",
   printHelp: '30 days on one page. Print it before the check-up.',
   printBtn: 'Print / make PDF',

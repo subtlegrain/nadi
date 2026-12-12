@@ -3,6 +3,7 @@ import { useApp } from './ctx';
 import { PillFace } from './PillFace';
 import { SLOT_ICON } from './MedForm';
 import { Missed } from './Missed';
+import { SendSheet, useSendLabel } from './Send';
 import { Keypad, type Kind } from './Keypad';
 import { VitalButtons, ReadingRow } from './Vitals';
 import { readingsOn } from '../core/vitals';
@@ -19,6 +20,8 @@ export function Home() {
   const [undo, setUndo] = useState<string | null>(null);
   const [showMissed, setShowMissed] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
+  const [sending, setSending] = useState(false);
+  const sendLabel = useSendLabel();
   useEffect(() => setSlot(opening), [opening]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
@@ -113,6 +116,8 @@ export function Home() {
           {missed.length ? '◆ ' + t('missedCount', { n: n(missed.length) }) : '✓ ' + t('missedNone')}
         </button>
       </section>
+      <button class="btn primary big block send-btn" onClick={() => setSending(true)}><span aria-hidden="true">➤</span>{sendLabel}</button>
+      {sending && <SendSheet onClose={() => setSending(false)} />}
       {kind && <Keypad kind={kind} onClose={() => setKind(null)} />}
       {showMissed && <Missed onClose={() => setShowMissed(false)} />}
     </>
