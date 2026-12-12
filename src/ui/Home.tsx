@@ -1,8 +1,22 @@
+import { useEffect, useState } from 'preact/hooks';
 import { useApp } from './ctx';
+import { PillFace } from './PillFace';
+import { SLOT_ICON } from './MedForm';
+import { Missed } from './Missed';
+import { clock } from './util';
+import { currentSlot, medsFor, missedDoses, pillDay, stockDays, tickKey, weekDays } from '../core/meds';
+import { SLOTS, type Med, type Slot } from '../core/types';
+import type { Key } from '../i18n';
 
 export function Home() {
-  const { data, t, go } = useApp();
-  if (data.meds.length === 0) {
+  const { data, t, n, go, now, update, lang } = useApp();
+  const nowSlot = currentSlot(now);
+  const [slot, setSlot] = useState<Slot>(nowSlot);
+  const [undo, setUndo] = useState<string | null>(null);
+  const [showMissed, setShowMissed] = useState(false);
+  useEffect(() => setSlot(nowSlot), [nowSlot]);
+
+  if (data.meds.filter((m) => m.active).length === 0) {
     return (
       <section class="empty">
         <p>{t('emptyMeds')}</p>
@@ -10,5 +24,84 @@ export function Home() {
       </section>
     );
   }
-  return null;
+
+  const day = pillDay(now);
+  const meds = medsFor(data.meds, day, slot);
+  const done = meds.filter((m) => data.ticks[tickKey(day, m.id, slot)] != null).length;
+
+  const tap = (m: Med) => {
+    const k = tickKey(day, m.id, slot);
+    if (data.ticks[k] != null) { setUndo(undo === k ? null : k); return; }
+    setUndo(null);
+    update((d) => ({ ...d, ticks: { ...d.ticks, [k]: Date.now() } }));
+    try { navigator.vibrate?.(30); } catch { /* not allowed */ }
+  };
+  const removeTick = (k: string) => {
+    update((d) => { const ticks = { ...d.ticks }; delete ticks[k]; return { ...d, ticks }; });
+    setUndo(null);
+  };
+
+  const missed = missedDoses(data.meds, data.ticks, weekDays(now), now);
+  const low = data.meds
+    .filter((m) => m.active)
+    .map((m) => ({ m, days: stockDays(m, data.ticks) }))
+    .filter((x): x is { m: Med; days: number } => x.days != null && x.days <= 7)
+    .sort((a, b) => a.days - b.days);
+
+  return (
+    <>
+      <div class="slots" role="group" aria-label={t('tapWhenTaken')}>
+        {SLOTS.map((s) => {
+          const ms = medsFor(data.meds, day, s);
+          const dn = ms.filter((m) => data.ticks[tickKey(day, m.id, s)] != null).length;
+          return (
+            <button class={'slot' + (slot === s ? ' on' : '')} aria-pressed={slot === s} onClick={() => { setSlot(s); setUndo(null); }}>
+              <span class="ic" aria-hidden="true">{SLOT_ICON[s]}</span>
+              <span>{t(('slot_' + s) as Key)}</span>
+              <small>{s === nowSlot ? t('slotNow') : ms.length ? `${n(dn)}/${n(ms.length)}` : '—'}</small>
+            </button>
+          );
+        })}
+      </div>
+
+      <section class="pills" aria-labelledby="slot-h">
+        <h2 id="slot-h">{t(('slotHeading_' + slot) as Key)}</h2>
+        {meds.length === 0 && <p class="soft">{t('noMedsThisSlot')}</p>}
+        {meds.map((m) => {
+          const k = tickKey(day, m.id, slot);
+          const at = data.ticks[k];
+          return (
+            <div class="pill-wrap">
+              <button class={'pill' + (at != null ? ' taken' : '')} aria-pressed={at != null} onClick={() => tap(m)}>
+                <PillFace med={m} />
+                <span class="pill-text">
+                  <strong>{m.name}</strong>
+                  {m.dose && <span>{m.dose}</span>}
+                  <em>{at != null ? t('takenAt', { time: clock(at, lang) }) : t('tapWhenTaken')}</em>
+                </span>
+                <span class="check" aria-hidden="true">{at != null ? '✓' : ''}</span>
+              </button>
+              {undo === k && (
+                <div class="undo row">
+                  <button class="btn" onClick={() => removeTick(k)}>↶ {t('undoTick')}</button>
+                  <button class="btn quiet" onClick={() => setUndo(null)}>{t('keepTick')}</button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {meds.length > 0 && done === meds.length && <p class="all-done" role="status">✓ {t('allTaken')}</p>}
+      </section>
+
+      <section class="alerts">
+        {low.map(({ m, days }) => (
+          <p class="alert">⚠ {days === 0 ? t('stockOut', { name: m.name }) : t('stockSoon', { name: m.name, days: n(days) })}</p>
+        ))}
+        <button class="btn block quiet missed-btn" onClick={() => setShowMissed(true)}>
+          {missed.length ? '◆ ' + t('missedCount', { n: n(missed.length) }) : '✓ ' + t('missedNone')}
+        </button>
+      </section>
+      {showMissed && <Missed onClose={() => setShowMissed(false)} />}
+    </>
+  );
 }
