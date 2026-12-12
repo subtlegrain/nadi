@@ -11,9 +11,9 @@ export interface Med {
   slots: Slot[];
   /** Tablets used each time it is taken. */
   perDose: number;
-  /** Tablets in hand on `stockDate` (AD key). Undefined = not counted. */
+  /** Tablets in hand when family last counted, at `stockAt` (ms). Undefined = not counted. */
   stock?: number;
-  stockDate?: string;
+  stockAt?: number;
   /** AD key from which this medicine is expected. */
   since: string;
   active: boolean;
