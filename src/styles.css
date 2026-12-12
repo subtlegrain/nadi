@@ -222,3 +222,9 @@ main:focus { outline: none; }
   .pa-table th, .pa-table td { padding: 1px 4px; }
   .tabs, .top { display: none; }
 }
+.small { font-size: 0.88rem; }
+.file-btn { position: relative; }
+.file-btn:focus-within { outline: 4px solid var(--focus); outline-offset: 3px; }
+.code-box { display: flex; flex-direction: column; gap: 10px; }
+.code-box textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; word-break: break-all; }
+.qr { width: 240px; height: 240px; align-self: center; image-rendering: pixelated; border: 2px solid var(--line); border-radius: 8px; }
