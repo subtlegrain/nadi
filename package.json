@@ -1,0 +1,32 @@
+{
+  "name": "nadi",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "नाडी — an elder's BP, sugar and medicine diary that the child abroad actually receives.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4184 --strictPort",
+    "test": "vitest run --pool=forks --maxWorkers=1",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-devanagari": "5.2.8",
+    "idb": "8.0.3",
+    "lz-string": "1.5.0",
+    "nepali-date-converter": "3.4.2",
+    "preact": "10.29.8",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/qrcode": "1.5.6",
+    "puppeteer-core": "26.1.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.2",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}

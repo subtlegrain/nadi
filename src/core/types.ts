@@ -1,0 +1,74 @@
+export type Slot = 'morning' | 'day' | 'evening';
+export const SLOTS: Slot[] = ['morning', 'day', 'evening'];
+
+export interface Med {
+  id: string;
+  name: string;
+  /** Small JPEG data URL of her own strip, taken by family. */
+  photo?: string;
+  /** Free text the family writes, e.g. "१ चक्की, खाना पछि". */
+  dose: string;
+  slots: Slot[];
+  /** Tablets used each time it is taken. */
+  perDose: number;
+  /** Tablets in hand on `stockDate` (AD key). Undefined = not counted. */
+  stock?: number;
+  stockDate?: string;
+  /** AD key from which this medicine is expected. */
+  since: string;
+  active: boolean;
+}
+
+/** key: `${dayKey}|${medId}|${slot}` -> time taken (ms). */
+export type Ticks = Record<string, number>;
+
+export type SugarWhen = 'fasting' | 'pp';
+
+export type Reading =
+  | { id: string; at: number; kind: 'bp'; sys: number; dia: number; pulse?: number }
+  | { id: string; at: number; kind: 'sugar'; value: number; when: SugarWhen }
+  | { id: string; at: number; kind: 'weight'; kg: number };
+
+export interface Range { min?: number; max?: number }
+
+/** Targets written by family from the doctor's note. Nothing is shipped by default. */
+export interface Targets {
+  sys?: Range;
+  dia?: Range;
+  pulse?: Range;
+  fasting?: Range;
+  pp?: Range;
+  weight?: Range;
+}
+
+export interface Settings {
+  lang: 'ne' | 'en';
+  large: boolean;
+  /** Who she sends to, as she calls them: "अन्जु", "छोरी". */
+  childName: string;
+  elderName: string;
+}
+
+export interface AppData {
+  v: 1;
+  meds: Med[];
+  ticks: Ticks;
+  readings: Reading[];
+  targets: Targets;
+  settings: Settings;
+}
+
+export function emptyData(): AppData {
+  return {
+    v: 1,
+    meds: [],
+    ticks: {},
+    readings: [],
+    targets: {},
+    settings: { lang: 'ne', large: true, childName: '', elderName: '' },
+  };
+}
+
+export function uid(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
