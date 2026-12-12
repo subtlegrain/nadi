@@ -57,7 +57,7 @@ describe('weekly card', () => {
 
 describe('30-day doctor table', () => {
   it('has 30 rows oldest first, with per-slot ticks and readings', () => {
-    const rows = printRows(diary(), at('2026-12-14T21:00'), 30, 'en');
+    const rows = printRows(diary(), at('2026-12-14T21:00'), 30);
     expect(rows).toHaveLength(30);
     expect(rows[0].day).toBe('2026-11-15');
     const last = rows[29];
@@ -65,10 +65,17 @@ describe('30-day doctor table', () => {
     expect(last.slots.morning).toEqual({ taken: 1, due: 1 });
     expect(last.slots.day).toEqual({ taken: 0, due: 0 });
     expect(last.bp).toEqual(['130/85']);
+    expect(printRows(diary(), at('2026-12-14T21:00'), 30, { t: t('ne') })[29].bp).toEqual(['बि 130/85']);
     expect(last.pulse).toEqual(['72']);
-    expect(rows[28].fasting).toEqual(['140◆']);
+    expect(rows[28].fasting).toEqual(['140 ◆']);
     expect(rows[28].off).toBe(true);
     expect(rows.find((r) => r.day === '2026-12-10')!.slots.evening).toEqual({ taken: 0, due: 1 });
     expect(rows[0].slots.morning.due).toBe(0); // before the medicine started
+  });
+  it('trims leading days before the first medicine or reading, in Western digits even in Nepali', () => {
+    const rows = printRows(diary(), at('2026-12-14T21:00'), 30, { t: t('ne'), trim: true });
+    expect(rows[0].day).toBe('2026-12-01');
+    expect(rows).toHaveLength(14);
+    expect(rows[13].pulse).toEqual(['72']);
   });
 });

@@ -89,11 +89,20 @@ export interface PrintRow {
   off: boolean;
 }
 
-/** One row per day for the doctor's page, oldest first. Values are pre-formatted. */
-export function printRows(data: AppData, now: Date, count: number, lang: Lang): PrintRow[] {
-  const n = (v: number, d = 0) => fmtNum(v, lang, d);
+/**
+ * One row per day for the doctor's page, oldest first. Readings use Western digits,
+ * as on her meter and the doctor's chart; each BP carries its time of day (बि/दि/बे).
+ * With `trim`, days before the first medicine started (and before any reading) are left out.
+ */
+export function printRows(data: AppData, now: Date, count: number, opts: { t?: T; trim?: boolean } = {}): PrintRow[] {
+  const n = (v: number, d = 0) => fmtNum(v, 'en', d);
   const end = pillDay(now);
-  const start = addDays(end, -(count - 1));
+  let start = addDays(end, -(count - 1));
+  if (opts.trim) {
+    const firsts = [...data.meds.map((m) => m.since), ...data.readings.map(readingDay)].sort();
+    if (firsts.length && firsts[0] > start) start = firsts[0] > end ? end : firsts[0];
+  }
+  const short = (s: Slot) => (opts.t ? opts.t('slotShort_' + s) + ' ' : '');
   return lastDays(end, count).filter((d) => d >= start).map((day) => {
     const slots = {} as PrintRow['slots'];
     const due = dueDoses(data.meds, [day], now, data.ticks);
@@ -102,10 +111,10 @@ export function printRows(data: AppData, now: Date, count: number, lang: Lang): 
       slots[s] = { due: ds.length, taken: ds.filter((d) => data.ticks[tickKey(day, d.med.id, s)] != null).length };
     }
     const rs = readingsOn(data.readings, [day]);
-    const m = (r: Reading) => (outOfRange(r, data.targets) ? '◆' : '');
+    const m = (r: Reading) => (outOfRange(r, data.targets) ? ' ◆' : '');
     const row: PrintRow = { day, slots, bp: [], pulse: [], fasting: [], pp: [], weight: [], off: false };
     for (const r of rs) {
-      if (r.kind === 'bp') { row.bp.push(`${n(r.sys)}/${n(r.dia)}${m(r)}`); if (r.pulse != null) row.pulse.push(n(r.pulse)); }
+      if (r.kind === 'bp') { row.bp.push(`${short(slotOfTime(r.at))}${n(r.sys)}/${n(r.dia)}${m(r)}`); if (r.pulse != null) row.pulse.push(n(r.pulse)); }
       if (r.kind === 'sugar') row[r.when].push(n(r.value) + m(r));
       if (r.kind === 'weight') row.weight.push(n(r.kg, r.kg % 1 ? 1 : 0) + m(r));
       if (m(r)) row.off = true;

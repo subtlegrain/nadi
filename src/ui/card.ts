@@ -34,7 +34,7 @@ export async function drawCard(data: AppData, w: Week, now: Date, lang: Lang, t:
   text(t('printMedsTaken'), 60, y, 40, P.inkSoft, true);
   text(`${n(w.taken)}/${n(w.due)}`, W - 60, y + 20, 110, w.due && w.taken === w.due ? P.leaf : P.ink, true, 'right');
   y += 70;
-  const rows = printRows(data, now, 7, lang);
+  const rows = printRows(data, now, 7);
   const colW = (W - 120) / 7;
   rows.forEach((r, i) => {
     const cx = 60 + colW * i + colW / 2;

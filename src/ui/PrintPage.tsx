@@ -11,8 +11,9 @@ import type { Key } from '../i18n';
 /** A4 page for the doctor: 30 days, BS dates, ticks per time of day, every reading. */
 export function PrintPage() {
   const { data, t, n, lang, now } = useApp();
-  const rows = printRows(data, now, 30, lang);
-  const days = lastDays(pillDay(now), 30);
+  const rows = printRows(data, now, 30, { t: (k) => t(k as Key), trim: true });
+  const days = rows.length ? rows.map((r) => r.day) : lastDays(pillDay(now), 1);
+  const last = days[days.length - 1];
   const a = adherence(data.meds, data.ticks, days, now);
   const who = data.settings.elderName.trim();
   const cell = (taken: number, due: number) => (!due ? '–' : taken === due ? '✓' : taken === 0 ? '✗' : `${n(taken)}/${n(due)}`);
@@ -22,8 +23,8 @@ export function PrintPage() {
     <article class="print-area" lang={lang}>
       <header class="pa-head">
         <h1>{who ? t('printHead', { name: who }) : t('printTitle')}</h1>
-        <p>{fmtBsNumeric(days[0], lang)} – {fmtBsNumeric(days[29], lang)} ({days[0]} – {days[29]})</p>
-        <p><strong>{t('printTotal', { taken: n(a.taken), due: n(a.due) })}</strong></p>
+        <p>{fmtBsNumeric(days[0], lang)} – {fmtBsNumeric(last, lang)} ({days[0]} – {last})</p>
+        <p><strong>{t('printTotal', { days: n(days.length), taken: n(a.taken), due: n(a.due) })}</strong></p>
       </header>
       <div class="pa-meta">
         <div>
@@ -40,9 +41,9 @@ export function PrintPage() {
           <tr>
             <th rowSpan={2}>{t('printDate')}</th>
             <th colSpan={3}>{t('printMedsTaken')}</th>
-            <th rowSpan={2}>{t('printBp')}</th>
+            <th rowSpan={2}>{t('printBp')} ({t('unitMmHg')})</th>
             <th rowSpan={2}>{t('f_pulse')}</th>
-            <th colSpan={2}>{t('sugar')}</th>
+            <th colSpan={2}>{t('sugar')} ({t('unitMgdl')})</th>
             <th rowSpan={2}>{t('printWeight')}</th>
           </tr>
           <tr>
