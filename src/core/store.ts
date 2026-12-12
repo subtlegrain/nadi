@@ -1,6 +1,8 @@
 // IndexedDB persistence with an in-memory fallback (private mode, sandboxed iframes).
 import { openDB, type IDBPDatabase } from 'idb';
-import { emptyData, type AppData } from './types';
+import { emptyData, normalize, type AppData } from './types';
+
+export { normalize };
 
 let dbp: Promise<IDBPDatabase> | null = null;
 let memory: AppData | null = null;
@@ -13,20 +15,6 @@ function db(): Promise<IDBPDatabase> {
     });
   }
   return dbp;
-}
-
-export function normalize(raw: unknown): AppData {
-  const base = emptyData();
-  if (!raw || typeof raw !== 'object') return base;
-  const r = raw as Partial<AppData>;
-  return {
-    v: 1,
-    meds: Array.isArray(r.meds) ? r.meds : [],
-    ticks: r.ticks && typeof r.ticks === 'object' ? r.ticks : {},
-    readings: Array.isArray(r.readings) ? r.readings : [],
-    targets: r.targets && typeof r.targets === 'object' ? r.targets : {},
-    settings: { ...base.settings, ...(r.settings || {}) },
-  };
 }
 
 export async function load(): Promise<AppData> {
