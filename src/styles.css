@@ -187,3 +187,38 @@ body.sheet-open { overflow: hidden; }
 .top .date { font-weight: 700; text-align: right; line-height: 1.25; }
 main:focus { outline: none; }
 .big-a { font-size: 1.3em; }
+
+/* Send */
+.send { display: flex; flex-direction: column; gap: 12px; }
+.card-img { width: 100%; height: auto; border-radius: 14px; border: 2px solid var(--line); background: var(--paper); display: block; }
+.card-img.placeholder { aspect-ratio: 1; }
+.share-text { width: 100%; border: 2px solid var(--ink); border-radius: 12px; padding: 10px; font-size: 0.95rem; background: var(--card); font-weight: 400; resize: vertical; line-height: 1.45; }
+.status { font-weight: 700; border-left: 6px solid var(--leaf); padding: 6px 10px; background: var(--card); }
+.send-btn { margin-top: 4px; }
+
+/* Doctor's page: preview on screen, the only thing on paper */
+.print-preview { overflow-x: auto; border: 2px dashed var(--line); border-radius: 12px; padding: 10px; background: #FFFFFF; }
+.print-area { color: #000000; font-size: 12px; line-height: 1.35; min-width: 640px; }
+.print-area h1 { font-size: 18px; margin: 0 0 2px; }
+.print-area h2 { font-size: 13px; margin: 0 0 2px; }
+.print-area ul { margin: 0; padding-left: 18px; }
+.pa-meta { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin: 8px 0; }
+.pa-table { width: 100%; border-collapse: collapse; }
+.pa-table th, .pa-table td { border: 1px solid #000000; padding: 2px 5px; text-align: left; vertical-align: top; }
+.pa-table th { background: #EFE6D6; font-size: 11px; }
+.pa-table td.c { text-align: center; }
+.pa-table tr.off td { font-weight: 700; }
+.pa-foot { margin-top: 6px; font-size: 11px; }
+
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  html, html.large { font-size: 12px; }
+  body { background: #FFFFFF; }
+  .shell { min-height: 0; padding: 0; display: block; }
+  .shell > :not(main), main > :not(:has(.print-area)), main .panel > :not(.print-preview), .scrim { display: none !important; }
+  main, main .panel { padding: 0; border: 0; margin: 0; display: block; background: #FFFFFF; }
+  .print-area { min-width: 0; font-size: 10.5px; }
+  .print-preview { border: 0; padding: 0; overflow: visible; }
+  .pa-table th, .pa-table td { padding: 1px 4px; }
+  .tabs, .top { display: none; }
+}
