@@ -19,6 +19,20 @@ export interface Med {
   /** When it was added (ms). Slots already over on the first day are not counted as due. */
   sinceAt?: number;
   active: boolean;
+  /**
+   * Schedule changes over time, oldest first, so stopping a medicine or changing its
+   * times never rewrites past days. Absent on older data: then since/slots/active apply.
+   */
+  history?: MedVersion[];
+}
+
+export interface MedVersion {
+  /** Pill day (AD key) from which this version applies. */
+  from: string;
+  /** When the change was made (ms). On that day it applies from that time of day on. */
+  at?: number;
+  slots: Slot[];
+  active: boolean;
 }
 
 /** key: `${dayKey}|${medId}|${slot}` -> time taken (ms). */

@@ -1,6 +1,6 @@
 // Pure medicine maths: which doses are due, adherence, missed doses, stock days.
 import { adKey, lastDays } from './bsdate';
-import { SLOTS, type Med, type Slot, type Ticks } from './types';
+import { SLOTS, type Med, type MedVersion, type Slot, type Ticks } from './types';
 
 /** Hour each slot starts. A "pill day" runs 04:00 to 03:59 so a late dose still counts as that evening. */
 export const SLOT_START: Record<Slot, number> = { morning: 4, day: 11, evening: 16 };
@@ -37,8 +37,43 @@ export function slotStarted(day: string, slot: Slot, now: Date): boolean {
 
 export interface Dose { day: string; med: Med; slot: Slot }
 
+export function medHistory(m: Med): MedVersion[] {
+  return m.history?.length ? m.history : [{ from: m.since, at: m.sinceAt, slots: m.slots, active: m.active }];
+}
+
+/**
+ * The schedule in force for this day and slot. The first version covers its whole
+ * first day (so a dose taken before setup can still be ticked); a later change made
+ * mid-day applies from the slot it was made in, earlier slots keep the old schedule.
+ */
+export function versionAt(m: Med, day: string, slot: Slot): MedVersion | null {
+  const hist = medHistory(m);
+  let v: MedVersion | null = null;
+  hist.forEach((e, i) => {
+    if (e.from < day) v = e;
+    else if (e.from === day) {
+      if (i === 0 || e.at == null || pillDay(new Date(e.at)) !== day) v = e;
+      else if (SLOTS.indexOf(slot) >= SLOTS.indexOf(currentSlot(new Date(e.at)))) v = e;
+    }
+  });
+  return v;
+}
+
 export function medsFor(meds: Med[], day: string, slot: Slot): Med[] {
-  return meds.filter((m) => m.active && m.since <= day && m.slots.includes(slot));
+  return meds.filter((m) => {
+    const v = versionAt(m, day, slot);
+    return !!v && v.active && v.slots.includes(slot);
+  });
+}
+
+/** Record a schedule change from now on, keeping the past as it was. */
+export function changeSchedule(m: Med, next: { slots: Slot[]; active: boolean }, now: Date): Med {
+  const day = pillDay(now);
+  const cur = medHistory(m);
+  const last = cur[cur.length - 1];
+  if (last.active === next.active && last.slots.join() === next.slots.join()) return { ...m, ...next, history: cur };
+  const entry: MedVersion = { from: day, at: now.getTime(), slots: next.slots, active: next.active };
+  return { ...m, ...next, history: [...cur, entry] };
 }
 
 /** On the day a medicine is added, slots already over are not held against her (unless ticked). */
@@ -55,7 +90,10 @@ export function dueDoses(meds: Med[], days: string[], now: Date, ticks: Ticks = 
   for (const day of days) for (const slot of SLOTS) {
     if (!slotStarted(day, slot, now)) continue;
     for (const med of medsFor(meds, day, slot)) {
-      if (beforeAdded(med, day, slot) && ticks[tickKey(day, med.id, slot)] == null) continue;
+      const ticked = ticks[tickKey(day, med.id, slot)] != null;
+      if (beforeAdded(med, day, slot) && !ticked) continue;
+      // Today is still open: an untaken dose only becomes "missed" once the pill day ends (04:00).
+      if (day === pillDay(now) && !ticked) continue;
       out.push({ day, med, slot });
     }
   }
@@ -100,12 +138,13 @@ export function stockDays(med: Med, ticks: Ticks): number | null {
 }
 
 /**
- * Which slot the home screen opens on: now, if anything is due now; otherwise the
- * next slot with medicines today; otherwise the current one.
+ * Which slot the home screen opens on: the earliest slot already started today that
+ * still has an untaken pill; else the latest started slot with medicine; else any.
  */
-export function defaultSlot(meds: Med[], now: Date): Slot {
+export function defaultSlot(meds: Med[], now: Date, ticks: Ticks = {}): Slot {
   const day = pillDay(now), cur = currentSlot(now);
-  if (medsFor(meds, day, cur).length) return cur;
-  const after = SLOTS.slice(SLOTS.indexOf(cur) + 1).find((s) => medsFor(meds, day, s).length);
-  return after ?? cur;
+  const started = SLOTS.slice(0, SLOTS.indexOf(cur) + 1);
+  const pending = started.find((s) => medsFor(meds, day, s).some((m) => ticks[tickKey(day, m.id, s)] == null));
+  if (pending) return pending;
+  return [...started].reverse().find((s) => medsFor(meds, day, s).length) ?? SLOTS.find((s) => medsFor(meds, day, s).length) ?? cur;
 }

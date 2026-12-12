@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useApp } from './ctx';
 import { Sheet } from './Sheet';
-import { toDevanagari, parseNum } from '../core/format';
+import { toDevanagari, parseNum, fmtNum } from '../core/format';
 import { outOfRange, plausible, validBp, readingFlags } from '../core/vitals';
 import { uid, type Reading, type SugarWhen } from '../core/types';
 import type { Key } from '../i18n';
@@ -22,15 +22,17 @@ const LAYOUT: Record<Kind, Slot[]> = {
 
 /** Giant number pad. Values are typed digit by digit, shown in her script. */
 export function Keypad({ kind, onClose }: { kind: Kind; onClose: () => void }) {
-  const { t, lang, update, data, n } = useApp();
+  const { t, lang, update, data } = useApp();
   const fields = LAYOUT[kind];
   const [vals, setVals] = useState<Record<string, string>>({});
   const [active, setActive] = useState(0);
-  const [when, setWhen] = useState<SugarWhen>('fasting');
+  const [when, setWhen] = useState<SugarWhen>(new Date().getHours() < 10 ? 'fasting' : 'pp');
   const [bad, setBad] = useState(false);
   const [done, setDone] = useState<Reading | null>(null);
 
   const cur = fields[active];
+  // Her meter shows Western digits (152/96), so typed numbers stay in those digits.
+  const latin = (v: number, d = 0) => fmtNum(v, 'en', d);
   const show = (s: string) => (lang === 'ne' ? toDevanagari(s) : s);
 
   const press = (k: string) => {
@@ -81,7 +83,7 @@ export function Keypad({ kind, onClose }: { kind: Kind; onClose: () => void }) {
     const off = outOfRange(done, data.targets);
     return (
       <Sheet title={t('saved')} onClose={onClose}>
-        <p class="saved-big" role="status">✓ {readingText(done, n)}</p>
+        <p class="saved-big" role="status">✓ {readingText(done, latin)}</p>
         {off && <OffNote r={done} />}
         <button class="btn primary big block" onClick={onClose}>✓ {t('close')}</button>
       </Sheet>
@@ -105,7 +107,7 @@ export function Keypad({ kind, onClose }: { kind: Kind; onClose: () => void }) {
         {fields.map((f, i) => (
           <button type="button" class={'kp-field' + (i === active ? ' on' : '')} aria-pressed={i === active} onClick={() => setActive(i)}>
             <span class="kp-label">{t(f.label)}{f.optional && <small> {t('optional')}</small>}</span>
-            <span class="kp-value" aria-live="polite">{show(vals[f.id] ?? '') || ' '}</span>
+            <span class="kp-value" aria-live="polite">{vals[f.id] || ' '}</span>
             <span class="kp-unit">{t(f.unit)}</span>
           </button>
         ))}
@@ -113,17 +115,17 @@ export function Keypad({ kind, onClose }: { kind: Kind; onClose: () => void }) {
       {bad && <p class="error" role="alert">{t('checkNumber')}</p>}
       <div class="keypad">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button type="button" class="key" onClick={() => press(d)}>{show(d)}</button>
+          <button type="button" class="key" onClick={() => press(d)}>{d}{lang === 'ne' && <small>{show(d)}</small>}</button>
         ))}
         {kind === 'weight'
           ? <button type="button" class="key" aria-label={t('keyDot')} onClick={() => press('.')}>.</button>
           : <button type="button" class="key" aria-label={t('keyBack')} onClick={() => press('back')}>⌫</button>}
-        <button type="button" class="key" onClick={() => press('0')}>{show('0')}</button>
+        <button type="button" class="key" onClick={() => press('0')}>0{lang === 'ne' && <small>{show('0')}</small>}</button>
         {kind === 'weight'
           ? <button type="button" class="key" aria-label={t('keyBack')} onClick={() => press('back')}>⌫</button>
           : <button type="button" class={'key go' + (isLast ? ' save' : '')} onClick={next}>{isLast ? '✓' : '→'}<small>{isLast ? t('save') : t('keyNext')}</small></button>}
       </div>
-      <button class="btn primary big block" onClick={save}>✓ {t('save')}</button>
+      {kind === 'weight' && <button class="btn primary big block" onClick={save}>✓ {t('save')}</button>}
     </Sheet>
   );
 }

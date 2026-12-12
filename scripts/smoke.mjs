@@ -7,6 +7,10 @@ import { mkdirSync } from 'node:fs';
 import { audit } from './a11y-check.mjs';
 
 const PORT = 4184;
+// SMOKE_VIEWPORT=360x640 runs the same loop on a small phone; screenshots are saved only at 390x844.
+const [VW, VH] = (process.env.SMOKE_VIEWPORT || '390x844').split('x').map(Number);
+const SHOTS = VW === 390 && VH === 844;
+const shot = async (page, path) => { if (SHOTS) await page.screenshot({ path }); };
 const URL_ = `http://localhost:${PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (m) => { throw new Error(m); };
@@ -29,7 +33,8 @@ const ok = (name) => { passed++; console.log('  ✓ ' + name); };
 
 try {
   const page = await browser.newPage();
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+  await page.setViewport({ width: VW, height: VH, deviceScaleFactor: 2 });
+  console.log(`viewport ${VW}x${VH}`);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(URL_, { waitUntil: 'networkidle0' });
@@ -44,7 +49,7 @@ try {
     await sleep(150);
   };
   const check = async (where) => { const p = await audit(page); a11y.push(...p.map((x) => `${where}: ${x}`)); };
-  const textOf = (sel) => page.$eval(sel, (e) => e.value ?? e.textContent);
+  const textOf = (sel) => page.$eval(sel, (e) => (e.tagName === 'TEXTAREA' ? e.value : e.textContent));
 
   // Empty state teaches the first action.
   if (!(await page.$('.empty'))) fail('empty state missing');
@@ -60,12 +65,12 @@ try {
   await click('बिहान', '.form button');
   await page.type('.form input[inputmode=numeric]', '३०');
   await check('medicine form');
-  await click('सेभ गर्नुहोस्', '.form button[type=submit]');
+  await click('राख्नुहोस्', '.form button[type=submit]');
   await page.type('[aria-label="तल्लो बढीमा"]', '८०');
-  await click('सेभ गर्नुहोस्', 'form.panel button[type=submit]');
+  await click('राख्नुहोस्', 'form.panel button[type=submit]');
   await page.type('input[placeholder*="लक्ष्मी"]', 'लक्ष्मी देवी');
   await page.type('input[placeholder*="अन्जु"]', 'अन्जु');
-  await click('सेभ गर्नुहोस्', 'form.form button[type=submit]');
+  await click('राख्नुहोस्', 'form.form button[type=submit]');
   ok('family set up a medicine, a range and names');
 
   // Daily loop: tick the morning pill.
@@ -76,25 +81,41 @@ try {
   if ((await page.$eval('.pill', (e) => e.getAttribute('aria-pressed'))) !== 'true') fail('morning pill not ticked');
   ok('ticked the morning pill');
 
+  // That was the day's last pill: one tap tells Anju "आज औषधि खाएँ".
+  await page.waitForSelector('.daily-btn', { timeout: 3000 });
+  const dl = await textOf('.daily-btn');
+  if (!dl.includes("अन्जुलाई 'आज औषधि खाएँ' भनिदिनुहोस्")) fail('daily button label: ' + dl);
+  await page.click('.daily-btn');
+  await page.waitForSelector('.sheet .card-img:not(.placeholder)', { timeout: 5000 });
+  const dayNote = await textOf('.sheet .share-text');
+  if (!dayNote.includes('आज औषधि खाएँ ✓') || !dayNote.includes('एम्लोडिपिन ५') || !/बिहान [०-९]+:[०-९]{2}/.test(dayNote)) fail('daily note:\n' + dayNote);
+  await check('daily sheet');
+  await shot(page, 'docs/daily.png');
+  await page.click('.sheet-head button');
+  await sleep(200);
+  ok("'आज औषधि खाएँ' card with the tick time is ready to send");
+
   // Enter १३०/८५ on the keypad.
   await click('प्रेसर लेख्नुहोस्');
   for (const k of ['१', '३', '०']) await click(k, '.key');
   await click('अर्को', '.key');
   await check('keypad');
   for (const k of ['८', '५']) await click(k, '.key');
-  await page.screenshot({ path: 'docs/keypad.png' });
-  await click('सेभ गर्नुहोस्', '.sheet .btn.primary');
+  await shot(page, 'docs/keypad.png');
+  await click('अर्को', '.key'); // pulse is optional
+  await click('राख्नुहोस्', '.key');
   const saved = await textOf('.saved-big');
-  if (!saved.includes('१३०/८५')) fail('saved reading shows: ' + saved);
+  if (!saved.includes('130/85')) fail('saved reading shows: ' + saved);
   if (!(await page.$('.offnote'))) fail('out-of-range note missing for 85 > 80');
   const note = await textOf('.offnote');
-  if (!note.includes('डाक्टरलाई देखाउनुहोस्')) fail('note must say show the doctor');
+  if (!note.includes('डाक्टरलाई देखाउनुहोला')) fail('note must say show the doctor');
   await check('saved reading');
   await page.click('.sheet .btn.primary');
   await sleep(200);
   ok('entered १३०/८५ and saw the neutral marker');
   await check('home');
-  await page.screenshot({ path: 'docs/screenshot.png' });
+  await shot(page, 'docs/screenshot.png');
+  if (VW === 360 && VH === 640) await page.screenshot({ path: 'docs/home-360x640.png' });
 
   // Weekly summary has both.
   await click('अन्जुलाई पठाउनुहोस्');
@@ -103,9 +124,9 @@ try {
   const week = await textOf('.sheet .share-text');
   if (!week.includes('१ मध्ये १ पटक')) fail('weekly summary missing the morning tick:\n' + week);
   if (!week.includes('१३०/८५')) fail('weekly summary missing BP:\n' + week);
-  if (!week.includes('यो अभिलेख मात्र हो, उपचार सल्लाह होइन')) fail('disclaimer missing');
+  if (!week.includes('यो डायरी मात्र हो, डाक्टरको सल्लाह होइन')) fail('disclaimer missing');
   await check('send sheet');
-  await page.screenshot({ path: 'docs/send.png' });
+  await shot(page, 'docs/send.png');
   await page.click('.sheet-head button');
   await sleep(200);
   ok('weekly summary has the tick and १३०/८५');
@@ -113,10 +134,11 @@ try {
   // Other screens, then English.
   await click('नाप', '.tab'); await check('readings');
   await click('पठाउने', '.tab'); await check('send tab');
-  await click('English', '.lang-btn'); await click('Today', '.tab'); await check('home (English)');
+  await click('परिवार', '.tab'); await click('English', '.panel button');
+  await click('Today', '.tab'); await check('home (English)');
   const en = await page.$eval('main', (e) => e.textContent);
   if (!en.includes('Write BP') || en.includes('प्रेसर')) fail('English toggle did not switch');
-  await click('नेपाली', '.lang-btn');
+  await click('Family', '.tab'); await click('नेपाली', '.panel button'); await click('आज', '.tab');
   ok('English toggle works and every screen passed the audit');
 
   // Offline: wait for the service worker, then reload with the network off.

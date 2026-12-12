@@ -1,7 +1,7 @@
 // Weekly summary and the 30-day doctor table, as plain data plus plain text.
 // DOM-free: strings come in through a translate function.
 import { addDays, fmtBs, lastDays } from './bsdate';
-import { adherence, dueDoses, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
+import { adherence, dueDoses, medsFor, missedDoses, pillDay, stockDays, tickKey, type Dose } from './meds';
 import { outOfRange, readingDay, readingsOn } from './vitals';
 import { SLOTS, type AppData, type Reading, type Slot } from './types';
 import { fmtNum, type Lang } from './format';
@@ -89,11 +89,20 @@ export interface PrintRow {
   off: boolean;
 }
 
-/** One row per day for the doctor's page, oldest first. Values are pre-formatted. */
-export function printRows(data: AppData, now: Date, count: number, lang: Lang): PrintRow[] {
-  const n = (v: number, d = 0) => fmtNum(v, lang, d);
+/**
+ * One row per day for the doctor's page, oldest first. Readings use Western digits,
+ * as on her meter and the doctor's chart; each BP carries its time of day (बि/दि/बे).
+ * With `trim`, days before the first medicine started (and before any reading) are left out.
+ */
+export function printRows(data: AppData, now: Date, count: number, opts: { t?: T; trim?: boolean } = {}): PrintRow[] {
+  const n = (v: number, d = 0) => fmtNum(v, 'en', d);
   const end = pillDay(now);
-  const start = addDays(end, -(count - 1));
+  let start = addDays(end, -(count - 1));
+  if (opts.trim) {
+    const firsts = [...data.meds.map((m) => m.since), ...data.readings.map(readingDay)].sort();
+    if (firsts.length && firsts[0] > start) start = firsts[0] > end ? end : firsts[0];
+  }
+  const short = (s: Slot) => (opts.t ? opts.t('slotShort_' + s) + ' ' : '');
   return lastDays(end, count).filter((d) => d >= start).map((day) => {
     const slots = {} as PrintRow['slots'];
     const due = dueDoses(data.meds, [day], now, data.ticks);
@@ -102,14 +111,45 @@ export function printRows(data: AppData, now: Date, count: number, lang: Lang): 
       slots[s] = { due: ds.length, taken: ds.filter((d) => data.ticks[tickKey(day, d.med.id, s)] != null).length };
     }
     const rs = readingsOn(data.readings, [day]);
-    const m = (r: Reading) => (outOfRange(r, data.targets) ? '◆' : '');
+    const m = (r: Reading) => (outOfRange(r, data.targets) ? ' ◆' : '');
     const row: PrintRow = { day, slots, bp: [], pulse: [], fasting: [], pp: [], weight: [], off: false };
     for (const r of rs) {
-      if (r.kind === 'bp') { row.bp.push(`${n(r.sys)}/${n(r.dia)}${m(r)}`); if (r.pulse != null) row.pulse.push(n(r.pulse)); }
+      if (r.kind === 'bp') { row.bp.push(`${short(slotOfTime(r.at))}${n(r.sys)}/${n(r.dia)}${m(r)}`); if (r.pulse != null) row.pulse.push(n(r.pulse)); }
       if (r.kind === 'sugar') row[r.when].push(n(r.value) + m(r));
       if (r.kind === 'weight') row.weight.push(n(r.kg, r.kg % 1 ? 1 : 0) + m(r));
       if (m(r)) row.off = true;
     }
     return row;
   });
+}
+
+export interface DayItem { name: string; slot: Slot; at: number }
+
+/** Today's doses in order, and whether every one of them is ticked. */
+export function dayReport(data: AppData, now: Date): { day: string; items: DayItem[]; total: number; done: boolean } {
+  const day = pillDay(now);
+  const items: DayItem[] = [];
+  let total = 0;
+  for (const s of SLOTS) for (const m of medsFor(data.meds, day, s)) {
+    total++;
+    const at = data.ticks[tickKey(day, m.id, s)];
+    if (at != null) items.push({ name: m.name, slot: s, at });
+  }
+  return { day, items, total, done: total > 0 && items.length === total };
+}
+
+function clockText(ms: number, lang: Lang): string {
+  const d = new Date(ms);
+  return fmtNum(d.getHours() % 12 || 12, lang) + ':' + (lang === 'ne' ? fmtNum(d.getMinutes(), 'ne').padStart(2, '०') : String(d.getMinutes()).padStart(2, '0'));
+}
+
+/** "आज औषधि खाएँ ✓" message with each tick time, for a one-tap Viber note. */
+export function dayText(data: AppData, now: Date, lang: Lang, t: T, dayName: string): string {
+  const r = dayReport(data, now);
+  const L = [`${t('dailyHead')} ✓`, dayName];
+  for (const it of r.items) L.push(`${t('slot_' + it.slot)} ${clockText(it.at, lang)} — ${it.name}`);
+  const who = data.settings.elderName.trim();
+  if (who) L.push(`— ${who}`);
+  L.push(t('disclaimer'));
+  return L.join('\n');
 }

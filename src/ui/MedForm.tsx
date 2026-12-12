@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { useApp } from './ctx';
 import { Sheet } from './Sheet';
 import { SLOTS, uid, type Med, type Slot } from '../core/types';
-import { pillDay } from '../core/meds';
+import { changeSchedule, pillDay } from '../core/meds';
 import { parseNum } from '../core/format';
 import { shrinkPhoto } from './util';
 import { stockLeft } from '../core/meds';
@@ -35,12 +35,13 @@ export function MedForm({ med, onClose }: { med?: Med; onClose: () => void }) {
     if (!name.trim() || slots.length === 0) { setErr(true); return; }
     const s = parseNum(stock);
     const changedStock = s != null && s !== current;
-    const next: Med = {
+    const base: Med = {
       id: med?.id ?? uid(),
       name: name.trim(),
       dose: dose.trim(),
       photo,
-      slots,
+      slots: med ? med.slots : slots,
+      history: med?.history,
       perDose: Math.max(1, perDose),
       since: med?.since ?? pillDay(now),
       sinceAt: med ? med.sinceAt : Date.now(),
@@ -48,13 +49,15 @@ export function MedForm({ med, onClose }: { med?: Med; onClose: () => void }) {
       stock: s == null ? undefined : changedStock ? Math.round(s) : med?.stock,
       stockAt: s == null ? undefined : changedStock ? Date.now() : med?.stockAt,
     };
+    // Time changes are recorded from now on, so past days keep the schedule they had.
+    const next = med ? changeSchedule(base, { slots, active: base.active }, new Date()) : base;
     update((d) => ({ ...d, meds: med ? d.meds.map((m) => (m.id === med.id ? next : m)) : [...d.meds, next] }));
     onClose();
   };
 
   const setActive = (active: boolean) => {
     if (!med) return;
-    update((d) => ({ ...d, meds: d.meds.map((m) => (m.id === med.id ? { ...m, active, since: active ? pillDay(now) : m.since, sinceAt: active ? Date.now() : m.sinceAt } : m)) }));
+    update((d) => ({ ...d, meds: d.meds.map((m) => (m.id === med.id ? changeSchedule(m, { slots: m.slots, active }, new Date()) : m)) }));
     onClose();
   };
 

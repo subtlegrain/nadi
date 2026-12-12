@@ -3,7 +3,8 @@ import { useApp } from './ctx';
 import { PillFace } from './PillFace';
 import { SLOT_ICON } from './MedForm';
 import { Missed } from './Missed';
-import { SendSheet, useSendLabel } from './Send';
+import { DailySheet, SendSheet, useDailyLabel, useSendLabel } from './Send';
+import { dayReport } from '../core/summary';
 import { Keypad, type Kind } from './Keypad';
 import { VitalButtons, ReadingRow } from './Vitals';
 import { readingsOn } from '../core/vitals';
@@ -15,14 +16,21 @@ import type { Key } from '../i18n';
 export function Home() {
   const { data, t, n, go, now, update, lang } = useApp();
   const nowSlot = currentSlot(now);
-  const opening = defaultSlot(data.meds, now);
+  const opening = defaultSlot(data.meds, now, data.ticks);
   const [slot, setSlot] = useState<Slot>(opening);
   const [undo, setUndo] = useState<string | null>(null);
   const [showMissed, setShowMissed] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
   const [sending, setSending] = useState(false);
   const sendLabel = useSendLabel();
-  useEffect(() => setSlot(opening), [opening]);
+  const dailyLabel = useDailyLabel();
+  const [daily, setDaily] = useState(false);
+  // Re-pick only when the time of day changes, never because a pill was just ticked.
+  useEffect(() => setSlot(opening), [nowSlot]);
+  useEffect(() => {
+    if (!undo) return;
+    try { document.querySelector('.undo')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { /* old browser */ }
+  }, [undo]);
 
   if (data.meds.filter((m) => m.active).length === 0) {
     return (
@@ -49,6 +57,7 @@ export function Home() {
     setUndo(null);
   };
 
+  const dayDone = dayReport(data, now).done;
   const todays = readingsOn(data.readings, [day]);
   const missed = missedDoses(data.meds, data.ticks, weekDays(now), now);
   const low = data.meds
@@ -74,7 +83,7 @@ export function Home() {
       </div>
 
       <section class="pills" aria-labelledby="slot-h">
-        <h2 id="slot-h">{t(('slotHeading_' + slot) as Key)}</h2>
+        <h2 id="slot-h">{t(('slotHeading_' + slot) as Key)}{meds.length > 0 && <span class="h-hint"> — {t('tapWhenTaken')}</span>}</h2>
         {meds.length === 0 && <p class="soft">{t('noMedsThisSlot')}</p>}
         {meds.map((m) => {
           const k = tickKey(day, m.id, slot);
@@ -86,7 +95,7 @@ export function Home() {
                 <span class="pill-text">
                   <strong>{m.name}</strong>
                   {m.dose && <span>{m.dose}</span>}
-                  <em>{at != null ? t('takenAt', { time: clock(at, lang) }) : t('tapWhenTaken')}</em>
+                  {at != null && <em>{t('takenAt', { time: clock(at, lang) })}</em>}
                 </span>
                 <span class="check" aria-hidden="true">{at != null ? '✓' : ''}</span>
               </button>
@@ -100,6 +109,9 @@ export function Home() {
           );
         })}
         {meds.length > 0 && done === meds.length && <p class="all-done" role="status">✓ {t('allTaken')}</p>}
+        {dayDone && (
+          <button class="btn leaf big block daily-btn" onClick={() => setDaily(true)}><span aria-hidden="true">✓</span>{dailyLabel}</button>
+        )}
       </section>
 
       <section class="today-vitals" aria-labelledby="tv-h">
@@ -117,6 +129,7 @@ export function Home() {
         </button>
       </section>
       <button class="btn primary big block send-btn" onClick={() => setSending(true)}><span aria-hidden="true">➤</span>{sendLabel}</button>
+      {daily && <DailySheet onClose={() => setDaily(false)} />}
       {sending && <SendSheet onClose={() => setSending(false)} />}
       {kind && <Keypad kind={kind} onClose={() => setKind(null)} />}
       {showMissed && <Missed onClose={() => setShowMissed(false)} />}
